@@ -114,7 +114,7 @@
   }
  },
  "config": {
-  "progress/COMPILERS.md": "19980852a098e58426a9c1f9fa7b54334ab0dd1eb6baf5604de0a0b7c15dab1b",
+  "progress/COMPILERS.md": "1726a7755b7862a55a6d2a346232702d44eedcf125dcb798e7ba8d8916fd1bc3",
   "progress/CShell-layout-pins.csv": "b9d0027bad8ea8ee7465b2dcdb03ba441e392cab7c092b2b0b662d6383f63b17",
   "progress/CShell-screen-exclude.csv": "374918398691aa7a52ca3e0ae72deab5c5c46fe555fb565670070c1f20558bc5",
   "progress/ClientFx-screen-exclude.csv": "40c6a3550f4d125bc5ad7299918221d436ff4b6fc1d37c26cdc6bae731a9e222",
@@ -125,7 +125,7 @@
   "progress/extent-splits.csv": "9f1aad5870528f5b34e103a7cb94ead81938e4872b1deb76f5ca15adfb9e6cda",
   "progress/reference.sha256": "b10e5ff6bcbc1499921799ce5f461ea23b089adf09bd1008679072f6577d6044",
   "progress/server-screen-exclude.csv": "4939c93d28e96cc325e5d98a783e314a24028b5d4c9b09dab16f07dac5a8b9ea",
-  "progress/targets.py": "00173295c078f88040575ffbf936a23043f5591430a3492b0928f8871ad724e5"
+  "progress/targets.py": "49b280992546a66de30504f8116d35bced74d7cf0da3c0691ead9e44d85bd09f"
  },
  "reference": {
   "out/reference/CRes.dll": "0819186c40aa1dd149e0bc2f80b773d14e910c53c47ef99967b2dfb49dc8a0eb",
@@ -146,13 +146,12 @@
   "out/progress/summary.json": "c690a6df398353099be8887640961181e91a68df06c52149efaa315b6efe7948"
  },
  "source": {
-  "modified_files": 1,
-  "revision": "cc61489c4b37a1474fd0c19b6d3817a3c11862a2",
+  "modified_files": 31,
+  "revision": "bc8f63dafe2ddff508d5d7709141d05fbf109cc0",
   "submodule ext/ffmpeg": "1041abdc962f4cc4f394aa8de9dc5236c0c3b9e7",
   "submodule ext/lithtools": "26102ba564468b28666146bb2b4e91d3aebd7487",
-  "submodule ext/rez": "1a34346155b8009f03d59566bc421b4257c4389f",
   "submodule ext/toolchains": "0480af1789114ce8fdb77fb97ff21268558d7a37",
-  "submodule ext/tools": "6b12b67bcd3c159193f19f2e40acd19c6a5de2bb"
+  "submodule ext/tools": "ce16ebd9fb523c6c42e4342526ae4d9be89e7010"
  },
  "toolchains": {
   "msvc-7.10-3077": {
