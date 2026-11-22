@@ -1,0 +1,127 @@
+## The retail game the build takes its data from: Contract J.A.C.K.
+## (Europe), as its setup installs it from its two discs, with the free
+## English 1.1 update over it. This list holds no game data. It tells
+## build/discs.py (`make retail`) and build/mkinstall.py (the install scripts
+## of a public archive) which bytes of which disc image or of the update make
+## each file, and what each file must be (its size and SHA-256).
+##
+## D <id> <volume label> <volume blocks> <image size> <image SHA-256> <redump ID> <redump name>
+##   One disc image. A disc image is recognised by its volume label and its
+##   volume size (blocks of 2048 bytes). The image size and SHA-256 are those
+##   of the .iso of the redump dump, which the install scripts check. The
+##   build installs from eu1 and eu2; the install scripts also accept us1 and
+##   us2 (the USA release).
+## U <id> <size> <SHA-256> <name>
+##   The 1.1 update, as it was published (the build needs it; the install
+##   scripts do not: its data ships with the release, assets/rez/).
+## M <id> <of> <offset> <size> <SHA-256>
+##   The update's Microsoft cabinet at <offset> of <of>: its one folder,
+##   unpacked, is the image <id>, which holds the update's own InstallShield
+##   cabinets.
+## F <path> <size> <SHA-256>
+##   One installed file: its path in the install, its size and SHA-256.
+## W <set> copy|is <id>:<offset>:<length> ...
+##   One way to read the file before it: those byte ranges of the images
+##   (of a disc image's 2048-byte-sector form), joined, are the file (copy),
+##   or the InstallShield 6 cabinet data that it is stored as (is: a run of
+##   chunks, each a 16-bit length and a raw deflate stream). <set> is the
+##   release the ranges are on: Europe, USA, or update.
+## The fields are separated by one TAB.
+D	eu1	NOLF2XP_1	333081	682149888	e43e0c02d97e66d9bbf4659198e453464fc2730d445089867eead25445115340	69798	Contract J.A.C.K. (Europe) (Disc 1)
+D	eu2	NOLF2XP_2	146832	300711936	7b29a16590b5fba0332d0e72958379ccb86de5a5628595a9325daa20b42c3625	69799	Contract J.A.C.K. (Europe) (Disc 2)
+D	us1	NOLF CD 1	332902	682196992	13b5825351d427283d672fdea6b21f9c01e4cd5b8a39a23d1c4d7f1cef7a2de9	12075	Contract J.A.C.K. (USA) (Disc 1)
+D	us2	NOLF CD2	146657	300777472	40327ceb1116c70e72037214c51ef3b05e3e8eb88b41b3364f9bf2a859cbe073	12076	Contract J.A.C.K. (USA) (Disc 2)
+U	upd	7564402	7511a4a731a5d4eae31c669522c2a97ce1c73c5f72ef832f3db77cb51ef992b6	contractjack_update_en_10_11.exe
+M	pay	upd	284017	7444304	84c9ba9a4d1f8a507c8719c65eb5a5c3692c8981f7730a48119f5fc16ec2bd46
+F	autoexec.cfg	8215	cdd77bfcef498e3f312c87dcb04da20a5db2c5e2675bc527ab7c4716d4ffe991
+W	Europe	is	eu1:59325350:2647
+W	USA	is	us1:18980989:2647
+F	binkw32.dll	358963	892a51c4056efcb22297a3b44a3491e3f5888f28b08ed1b17030f24acffedb44
+W	Europe	is	eu1:54817280:137991
+W	USA	is	us1:18983636:137991
+F	ContractJack.exe	5001216	e9e758077e85c2fc84a61d3049e039dbc40c99f3ceacaa94d6f2a3c56aba87cf
+W	update	is	pay:4724868:2173631
+F	ContractJackServer.exe	1101824	f682caa371091d91c462d590d6c7f7204428fbe4f705ca413fac386c12fe7b3b
+W	update	is	pay:479832:320658
+F	Custom/mods/readme.txt	575	1a6defd856d1b8522778f54f521639f9a9468ce35ffcf3b18b869a7608a743a8
+W	Europe	is	eu1:59328079:328
+W	USA	is	us1:23203314:328
+F	Custom/resources/readme.txt	312	3778e5e002467b62670e83a99237125ea5db6614a5ab4ab293264a473ae19dfb
+W	Europe	is	eu1:59328407:188
+W	USA	is	us1:23203642:188
+F	Engine.REZ	102162	cd999462cd5dbab870a3f6032f0ad4a3abe5614dfdda0b59ee018176a9e710c5
+W	Europe	is	eu1:71310900:4741
+W	USA	is	us1:256673838:4741
+F	fpupdate.exe	224768	097e8c86524ee1732d6d7fbb484029ffb245ff0f36412738afd9efcc7064bee1
+W	Europe	is	eu1:57794291:216593
+W	USA	is	us1:21615858:216593
+F	Game.rez	1377379693	f2a1e9d5adc355cb75941b42522f081bc6f5cdc6c8a4db2c14ccab256ed039c3
+W	Europe	is	eu1:71315641:533657415 eu2:90624:76886505
+W	USA	is	us1:256678579:312157517 us2:129536:298386403
+F	GameDLL.rez	4773210	cb0cbc29d3cb1ca9190610b8ce511e2f2e02905270e0f701009dcdbff78f24f5
+W	Europe	is	eu2:76977129:1927034
+W	USA	is	us2:298515939:1927034
+F	GameSpy.dll	118784	513002a7c24b6ce8ed192c3737da7a52ee26c278b4fb253b2052b2933edef4a5
+W	update	is	pay:800490:59996
+F	gamespy.ico	1078	68c3df5a718d1243146b34211f7b7c9697cf70a6f6e30ce1e89a27ddada0dd6f
+W	Europe	is	eu1:59319420:377
+W	USA	is	us1:21892447:377
+F	Lithtech.exe	3129344	7b8a9540e213bf114e098ffce0b9ca08b633343b320f640dc195478ebea533bd
+W	update	is	pay:860486:1722680
+F	ltmsg.dll	6144	cf4462de0be5b0d71e517a16e62e59a4be61237797f19cdc1fb71b5bcf4af8dc
+W	Europe	is	eu1:55015267:1871
+W	USA	is	us1:23201360:1871
+F	MFC71.dll	1060864	bfcfce9b049c19c1a8fbbcd03e697252a4dfae8a6622f9a9824d077ee8e4e0f2
+W	Europe	is	eu1:53714377:529222
+W	USA	is	us1:387810:529222
+F	Movies/Jupiter.bik	2042584	ace93811289698a27b74ba7db3158f80b9d4f29aebb4944f64220b9304f93371
+W	Europe	is	eu1:59328595:1974450
+W	USA	is	us1:23203830:1974450
+F	Movies/lithlogo.bik	3799320	9ebc2e8fc2a4d4730311d3d36412d3e8a8159020047f60d1a633ff402ad9cb7f
+W	Europe	is	eu1:61303045:3741831
+W	USA	is	us1:25178280:3741831
+F	Movies/nvidia.bik	1663472	a4ff022c4ce03cf1ae3db9f69288a85205462a359df7369dea3e19e00e726404
+W	Europe	is	eu1:65044876:1642494
+W	USA	is	us1:28920111:1642494
+F	Movies/sierralogo.bik	2735104	57aa1c143bf362eab503c762994f0d3a550bf075d808a64f7facc4a04d41e750
+W	Europe	is	eu1:66687370:2682902
+W	USA	is	us1:30562605:2682902
+F	Movies/VUGlogo.bik	1192100	7d0b8ec5737d5d20b65c522077481a1fe1b08fceddeee00d1b71b963c5c2ce4f
+W	Europe	is	eu1:69370272:1092961
+W	USA	is	us1:33245507:1092961
+F	msvcp71.dll	499712	cb203fb7e6c9b6864635a3f8b9e22939739fc34c73a98045f61c2e939c982c61
+W	Europe	is	eu1:54243599:133684
+W	USA	is	us1:917032:133684
+F	msvcr71.dll	348160	0f2057dc6a63ea16c6ec31048fc4bee8769fd2f93504254de9412bf63616234d
+W	Europe	is	eu1:54377283:183935
+W	USA	is	us1:1050716:183935
+F	Official NOLF2 Website.url	79	af7d5d232167e0960debc8ed7b904dd863e77dcd21e81ba1a4f5774aebcb59a2
+W	Europe	is	eu1:59325023:83
+W	USA	is	us1:23203231:83
+F	Play Contract JACK Online with GameSpy Arcade.url	135	d4e56fb438d623070f9aee2f919ad17e27bb84b67f0482be48d8513c7eee7406
+W	Europe	is	eu1:59325106:132
+W	USA	is	us1:18692608:132
+F	Profiles/Default.prf	1966	1651e773606bfbbad3ac9c869f1ffcd4cfec7499c431925458358e56b091ed6a
+W	Europe	is	eu1:70463233:826
+W	USA	is	us1:34338468:826
+F	readme.txt	45938	904bbfa8008ff4396b66dff09c5f8f16e1da5b2aaf31c98f685d0b42e3305e7a
+W	update	is	pay:2583166:17341
+F	Register Contract JACK.url	110	85aa370553f17276a14b5daeabc20b041618997e8115567e81849463a3dd3c82
+W	Europe	is	eu1:59325238:112
+F	server.dll	532480	19af67e13cceb382149dfa6bc84b47698adef7324579156fcc33e724885231f4
+W	update	is	pay:2600507:261779
+F	serverreadme.txt	14185	da6a1ae4db9ca68c7ea4c9a18cf7dba3b462c66d2706559ec3d80e773698dcc5
+W	update	is	pay:2862286:5193
+F	SndDrv.dll	57344	02adbd961cb4afb61693d8d70932a756ccac63fe08d3333915d3fd7063d09252
+W	Europe	is	eu1:55278917:21143
+W	USA	is	us1:18959820:21143
+F	Sound.rez	245084946	0fbf9163d6ede3343f175e630dcde266f6481b550a9eea96951e4ea99ec51f0e
+W	Europe	is	eu2:78904163:221487703
+W	USA	is	us1:35186135:221487703
+F	startup.txt	28	4ecb12bec49c19e728156f8c5e5c1cf9b9a4031a115faf622f2bd628980b44ed
+W	Europe	is	eu1:59324997:26
+W	USA	is	us1:18980963:26
+F	Update_v1x1.rez	4954924	d8fb90293de3d21b2a03fa373b70b4a79129c6198429fadbb2cdac6bf7bc4280
+W	update	is	pay:2867479:1857389
+F	Vivendi Universal Games.url	78	1be68a4b33eb650a601f7cf6655fcf3896d3fdb5e70dc77c423d41b7fb8b93f9
+W	Europe	is	eu1:59327997:82

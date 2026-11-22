@@ -63,9 +63,11 @@ cjacksrc_release_tree() {
     python3 "$REPO/ext/tools/releasesrc.py" outputs "$REPO/src" "$tree/src" || exit 1
     rm -rf "$tree/build" "$tree/tools" "$tree/toolchains" "$tree/rez"
     tar -C "$REPO" -cf - --exclude='__pycache__' --exclude=.git build | tar -C "$tree" -xf -
-    # the submodules (the tools, the compilers, the retail game): the tools
+    # the submodules (the tools, the compilers): the tools
     # take the tree they are run from as the project (ext/tools/layout.py)
     [ -L "$tree/ext" ] || ln -s ../../ext "$tree/ext"
+    # the art the launcher and the server compile in (build/appres.py install)
+    [ -L "$tree/assets" ] || ln -s ../../assets "$tree/assets"
     ( cd "$tree" && CJACKSRC_IN_RELEASE_TREE=1 bash "build/$script" "$@" ) || rc=$?
     python3 "$REPO/ext/tools/releasesrc.py" outputs "$tree/src" "$REPO/src" || exit 1
     exit $rc

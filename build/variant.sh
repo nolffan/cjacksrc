@@ -43,6 +43,11 @@
 # retail files where they can be) and kept after that. Last, the game directory is packaged as
 # out/<name>-private.tar.gz and -public.tar.gz, like the release build's
 # (build/package.sh).
+#
+# With CJACKSRC_NODISCS=1 (make NODISCS=1 <variant>: without the retail
+# game, build/all.sh) the game directory is out/<name>-nodiscs/, which does
+# not play, and only out/<name>-public.tar.gz is made: the same archive as
+# with the retail game.
 set -e
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$REPO"
@@ -66,6 +71,8 @@ case "$VARIANT" in
     modern)       NAME=cjack-modern-release ;;
     modern-debug) NAME=cjack-modern-debug ;;
 esac
+DIR="$NAME"
+[ "${CJACKSRC_NODISCS:-0}" = 1 ] && DIR="$NAME-nodiscs"
 
 if ! command -v wine >/dev/null 2>&1; then
     echo "error: no wine here -- run \`make $VARIANT\` from the repository root, or" >&2
@@ -80,25 +87,29 @@ python3 ext/tools/releasesrc.py mirror "$REPO/src" "$TREE/src"
 rm -rf "$TREE/build" "$TREE/tools" "$TREE/toolchains" "$TREE/rez" "$TREE/lithtools"
 tar -C "$REPO" -cf - --exclude='__pycache__' --exclude=.git build | tar -C "$TREE" -xf -
 # the submodules: the tools (which take the tree they are run from as the
-# project, ext/tools/layout.py), the compilers, the retail game where
-# build/retail.sh looks for it, lithtools' lithrez and the modern build's
-# open-source middleware (build/ext.sh, built once into out/ext/ for every
-# variant)
+# project, ext/tools/layout.py), the compilers, lithtools' lithrez and the
+# modern build's open-source middleware (build/ext.sh, built once into
+# out/ext/ for every variant)
 [ -L "$TREE/ext" ] || ln -s ../../ext "$TREE/ext"
-# the 1.1 update's data, which lithrez packs (step 1b)
+# the 1.1 update's data, which lithrez packs (step 1b), and the launcher's
+# and the server's art (build/appres.py)
 [ -L "$TREE/assets" ] || ln -s ../../assets "$TREE/assets"
+# the retail game: the checkout's (build/retail.sh)
+source "$REPO/build/retail.sh"
+CJACKSRC_RETAIL="$(retail_root)"
+export CJACKSRC_RETAIL
 
 export CJACKSRC_CFLAGS="$CFLAGS"
 export CJACKSRC_LDFLAGS="$LDFLAGS"
 export CJACKSRC_RCFLAGS="$RCFLAGS"
-export CJACKSRC_GAME_OUT="$REPO/out/$NAME"
+export CJACKSRC_GAME_OUT="$REPO/out/$DIR"
 export CJACKSRC_PACKAGE=0
 case "$VARIANT" in modern*) export CJACKSRC_MIDDLEWARE=open CJACKSRC_EXT_OUT="$REPO/out/ext" ;; esac
 bash "$TREE/build/all.sh"
 
 case "$VARIANT" in *debug)
     echo
-    echo "== symbols: each built binary's .pdb (and .map) beside it in out/$NAME/"
+    echo "== symbols: each built binary's .pdb (and .map) beside it in out/$DIR/"
     # MANIFEST.txt has `built <source>\t<installed path>` for every binary we
     # built; its .pdb is the link output's name with .pdb, and the debugger
     # looks for it by that name in the binary's own directory.
@@ -118,6 +129,10 @@ case "$VARIANT" in *debug)
     done ;;
 esac
 echo
-echo "== package: out/$NAME/ -> out/$NAME-private.tar.gz, -public.tar.gz"
-bash "$TREE/build/package.sh" "out/$NAME"
-echo "== done: out/$NAME/"
+if [ "$DIR" != "$NAME" ]; then
+    echo "== package: out/$DIR/ -> out/$NAME-public.tar.gz (no private archive without the retail game)"
+else
+    echo "== package: out/$NAME/ -> out/$NAME-private.tar.gz, -public.tar.gz"
+fi
+bash "$TREE/build/package.sh" "out/$DIR" "$NAME"
+echo "== done: out/$DIR/"

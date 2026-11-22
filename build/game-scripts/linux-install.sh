@@ -10,7 +10,7 @@
 #
 #   .iso   a plain image (2048-byte sectors), e.g. your own rip
 #   .bin   redump's raw image (2352-byte sectors), or its .cue
-#   .zip   redump's download as archive.org serves it (the .cue and .bin)
+#   .zip   a zip of a redump image (the .cue and .bin)
 #
 # (The data of the free English 1.1 update comes with the release:
 # cjacksrc.rez, assets/README.md.) A .bin, .cue or .zip is first converted to a temporary .iso
@@ -28,7 +28,7 @@
 # span both discs: python3 (its zlib) unpacks them, with bash, sha256sum, stat and sed
 # (GNU coreutils; a Steam Deck has them all). The list of files, at the end
 # of this script, says for each one which bytes of which image it is made
-# of (ext/tools/mkinstall.py).
+# of (build/mkinstall.py).
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SELF="$HERE/$(basename "${BASH_SOURCE[0]}")"

@@ -9,9 +9,19 @@
 #
 # Needs: the toolchain (ext/toolchains/, see ext/toolchains/README.md), Wine (the
 # build container has it), and the retail game, Contract J.A.C.K. (Europe)
-# with the English 1.1 update, as the ext/rez/ submodule installs it
-# (ext/rez/games/contract-jack-eu-1.1/, build/retail.sh). It only reads that
-# directory.
+# with the English 1.1 update, as build/discs.py installs it from your own
+# disc images and update (out/retail/contract-jack-eu-1.1/, build/retail.sh;
+# `make retail`). It only reads that directory.
+#
+# CJACKSRC_NODISCS=1 builds without the retail game (the CI build, `make
+# NODISCS=1`, for any variant). Every binary is the same as with the retail
+# game: the art they are compiled with is committed (assets/art/). But
+# steps 1 and 2 copy no game data and no Bink or Microsoft runtime: they
+# write only the manifest's rows of those files (build/retailextract.py,
+# from build/retail-files.txt). The game directory is out/<name>-nodiscs/,
+# with NOT-PLAYABLE.txt in it: without the .rez archives it does not play.
+# Step 6 makes only its public archive, the same as a build with the retail
+# game makes; installed from the discs, that one plays.
 #
 # The steps, in order:
 #   1. resources          the game's data from the retail game: the .rez
@@ -49,7 +59,14 @@
 #                         directory as one file, and -public.tar.gz: the same
 #                         without the retail game's files, which its install
 #                         scripts copy out of the player's own disc images
-#                         and 1.1 update (build/package.sh).
+#                         (build/package.sh, build/mkinstall.py).
+#
+# Before step 3, the launcher's and the server's art, committed in
+# assets/art/, goes where their resource scripts include it from
+# (build/appres.py install, in build/compile.sh). With the retail game, the
+# build first checks assets/art/ against the retail binaries' resources,
+# and assets/rez/ against the retail Update_v1x1.rez (step 2b; make
+# art-check).
 set -e
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
@@ -64,8 +81,17 @@ export WINEDEBUG=-all
 cd "$REPO"
 source build/retail.sh
 OUT="${CJACKSRC_GAME_OUT:-out/cjack-legacy-release}"
-RETAIL="$(retail_dir)"
-retail_verify
+NODISCS=
+if [ "${CJACKSRC_NODISCS:-0}" = 1 ]; then
+    NODISCS=1
+    RETAIL=-
+    # not the game directory of a real build: this one does not play
+    # (build/variant.sh gives its own, out/<name>-nodiscs)
+    OUT="${CJACKSRC_GAME_OUT:-out/cjack-legacy-release-nodiscs}"
+else
+    RETAIL="$(retail_dir)"
+    retail_verify
+fi
 T0=$(date +%s)
 step() { echo; echo "######## $* ($(( $(date +%s) - T0 ))s)"; }
 B=src/Game/built/Final
@@ -88,13 +114,29 @@ case "${CJACKSRC_CFLAGS:-}" in
     *CJACKSRC_MODERN*) BUILT+=("$B/Launcher/ContractJackLauncher.exe" ContractJackLauncher.exe) ;;
 esac
 
-step "1. resources: game data from $RETAIL -> $OUT"
-python3 ext/tools/retailextract.py resources "$RETAIL" "$OUT"
+if [ -n "$NODISCS" ]; then
+    step "1. resources: without the retail game, only the manifest rows of its data -> $OUT"
+    mkdir -p "$OUT"
+    cat > "$OUT/NOT-PLAYABLE.txt" <<EOF
+This directory was built without the retail game (NODISCS=1). It has no
+game data (no .rez archives of the discs, no movies, no Bink): it does not
+play. The playable form is its public archive,
+$(basename "$OUT" -nodiscs)-public.tar.gz beside it: unpack it into an
+empty directory, then run its install script with your two disc images
+(README.md, "Building").
+EOF
+else
+    step "1. resources: game data from $RETAIL -> $OUT"
+    rm -f "$OUT/NOT-PLAYABLE.txt"
+fi
+python3 build/retailextract.py resources "$RETAIL" "$OUT"
 # autoexec.cfg and the default profile start as the shipped ones (the game
 # rewrites them); a rebuild keeps the player's.
-[ -f "$OUT/autoexec.cfg" ] || cp "$OUT/autoexec.cfg.retail" "$OUT/autoexec.cfg"
 mkdir -p "$OUT/Save" "$OUT/custom" "$OUT/Profiles"
-[ -f "$OUT/Profiles/Default.prf" ] || cp "$OUT/Default.prf.retail" "$OUT/Profiles/Default.prf"
+if [ -z "$NODISCS" ]; then
+    [ -f "$OUT/autoexec.cfg" ] || cp "$OUT/autoexec.cfg.retail" "$OUT/autoexec.cfg"
+    [ -f "$OUT/Profiles/Default.prf" ] || cp "$OUT/Default.prf.retail" "$OUT/Profiles/Default.prf"
+fi
 bash build/cjackcmds.sh > "$OUT/cjackcmds.txt"
 # linux-run.sh: start the game with the host's Wine, through our
 # ContractJack.exe; linux-server.sh: a dedicated server,
@@ -123,14 +165,24 @@ mv "$OUT/cjacksrc.rez.part" "$OUT/cjacksrc.rez"
 printf 'asset assets/rez (lithrez)\tcjacksrc.rez\n' >> "$OUT/MANIFEST.txt"
 echo "   cjacksrc.rez  <-  assets/rez/ ($(find assets/rez -type f | wc -l) files)"
 
+if [ -n "$NODISCS" ]; then FROM="without the retail game, only the manifest rows of"; else FROM="from $RETAIL:"; fi
 if [ "${CJACKSRC_MIDDLEWARE:-retail}" = open ]; then
-    step "2. open runtime: our Bink player on FFmpeg (build/ext.sh); the Microsoft runtime from $RETAIL"
+    step "2. open runtime: our Bink player on FFmpeg (build/ext.sh); $FROM the Microsoft runtime"
     bash build/ext.sh
-    python3 ext/tools/retailextract.py thirdparty "$RETAIL" "$OUT" open
-    python3 ext/tools/retailextract.py openruntime "${CJACKSRC_EXT_OUT:-out/ext}" "$OUT"
+    python3 build/retailextract.py thirdparty "$RETAIL" "$OUT" open
+    python3 build/retailextract.py openruntime "${CJACKSRC_EXT_OUT:-out/ext}" "$OUT"
 else
-    step "2. THIRD-PARTY RUNTIME: Bink and the Microsoft runtime from $RETAIL"
-    python3 ext/tools/retailextract.py thirdparty "$RETAIL" "$OUT"
+    step "2. THIRD-PARTY RUNTIME: $FROM Bink and the Microsoft runtime"
+    python3 build/retailextract.py thirdparty "$RETAIL" "$OUT"
+fi
+
+# assets/art/ (which build/compile.sh installs for the resource scripts) and
+# assets/rez/ must be the retail game's (not checked without it; make
+# progress checks it too)
+if [ -z "$NODISCS" ]; then
+    step "2b. assets/art/, assets/rez/: checked against the retail game"
+    python3 build/appres.py check "$RETAIL"
+    python3 build/retailextract.py assets check "$RETAIL"
 fi
 
 step "3. compile: the workspaces (build/compile.sh: build/build.mk, ${CJACKSRC_JOBS:-$(nproc)} jobs)"
@@ -165,16 +217,21 @@ with open(p, "w") as f:
 PY
 
 step "5. audit: every PE file in $OUT"
-python3 ext/tools/retailextract.py audit "$OUT"
+python3 build/retailextract.py audit "$OUT"
 
 # (CJACKSRC_PACKAGE=0 skips it: build/variant.sh packages its game directory
 # itself)
-if [ "${CJACKSRC_PACKAGE:-1}" = 1 ]; then
+if [ "${CJACKSRC_PACKAGE:-1}" = 1 ] && [ -n "$NODISCS" ]; then
+    step "6. package: $OUT -> $(dirname "$OUT")/$(basename "$OUT" -nodiscs)-public.tar.gz (no private archive without the retail game)"
+    bash "$REPO/build/package.sh" "$OUT" "$(basename "$OUT" -nodiscs)"
+elif [ "${CJACKSRC_PACKAGE:-1}" = 1 ]; then
     step "6. package: $OUT -> $OUT-private.tar.gz, -public.tar.gz"
     bash "$REPO/build/package.sh" "$OUT"
 fi
 
-if [ ${#missing[@]} -gt 0 ]; then
+if [ -n "$NODISCS" ]; then
+    step "done: $OUT ($(( $(date +%s) - T0 ))s) -- built without the retail game: it does not play (NOT-PLAYABLE.txt); its public archive, installed from the discs, does; check the build with make progress-ci"
+elif [ ${#missing[@]} -gt 0 ]; then
     step "done: $OUT ($(( $(date +%s) - T0 ))s) -- not playable yet: no source yet for ${missing[*]} (docs/PLAN.md)"
 else
     step "done: $OUT ($(( $(date +%s) - T0 ))s)"

@@ -11,7 +11,7 @@
 #
 #   .iso   a plain image (2048-byte sectors), e.g. your own rip
 #   .bin   redump's raw image (2352-byte sectors), or its .cue
-#   .zip   redump's download as archive.org serves it (the .cue and .bin)
+#   .zip   a zip of a redump image (the .cue and .bin)
 #
 # and <update> is the English 1.1 update, contractjack_update_en_10_11.exe,
 # as it was published (read, not run).
@@ -31,7 +31,7 @@
 # cabinet. This needs only the Perl every Mac has (/usr/bin/perl, with its
 # own modules: Compress::Raw::Zlib inflates). The list of files, after this
 # script's __END__, says for each one which bytes of which image it is made
-# of (ext/tools/mkinstall.py).
+# of (build/mkinstall.py).
 use strict;
 use warnings;
 use Cwd qw(abs_path);

@@ -4,17 +4,20 @@
 #   make modern   the game with CJACKSRC_MODERN, in out/cjack-modern-release/
 #   make progress how much of the build is byte-identical to the retail game;
 #                 fails if a function recorded as identical stops matching
+#   make ci       the CI build and check, without the retail game
 #   make help     everything else
 #
-# Needs only docker on the host and the three submodules (`git submodule
-# update --init`): the compilers, ext/toolchains/ (ext/toolchains/README.md); ext/rez/,
-# which fetches the redump images of the European discs from archive.org
-# and installs the game from them with the English 1.1 update (ext/rez/README.md;
-# `make retail`, which every build runs first, does it once); and ext/tools/, the
-# reconstruction tools. `make modern` also needs the ext/ffmpeg submodule
-# (FFmpeg, pinned to a release), which its Bink player is built on
-# (build/ext.sh). Every step runs in a throwaway container of the image
-# docker/Dockerfile describes, with this checkout mounted at /repo, as you.
+# Needs only docker on the host, the submodules (`git submodule update
+# --init`): the compilers, ext/toolchains/ (ext/toolchains/README.md);
+# ext/tools/, the reconstruction tools; ext/lithtools/, whose lithrez packs
+# assets/rez/ into cjacksrc.rez -- and your own images of the two European
+# discs and your copy of the English 1.1 update, in isos/ (or
+# CJACKSRC_ISOS=<dir>), from which `make retail`, which every build runs
+# first, installs the retail game once (build/discs.py). `make modern` also
+# needs the ext/ffmpeg submodule (FFmpeg, pinned to a release), which its
+# Bink player is built on (build/ext.sh). Every step runs in a throwaway
+# container of the image docker/Dockerfile describes, with this checkout
+# mounted at /repo, as you.
 
 IMAGE     ?= cjacksrc-build
 CONTAINER ?= cjacksrc-build
@@ -28,14 +31,24 @@ TEST_SCRIPT ?=
 TEST_WORLD ?= -
 TEST_NAME = $(if $(filter out/cjack-legacy-release,$(TEST_GAME:%/=%)),test,test-$(notdir $(TEST_GAME:%/=%)))
 
+# Your disc images and update, if they are not in isos/: CJACKSRC_ISOS=<directory>
+# (mounted read-only). NODISCS=1: build without the retail game, any variant
+# (`make ci`; build/all.sh): into out/<name>-nodiscs/, which does not play,
+# and out/<name>-public.tar.gz, which installs from your disc images.
+CJACKSRC_ISOS ?=
+NODISCS ?=
+ISO_MOUNT := $(if $(CJACKSRC_ISOS),-v $(abspath $(CJACKSRC_ISOS)):/isos:ro -e CJACKSRC_ISOS=/isos)
+
 DOCKER_RUN = docker run --rm --init --name $(CONTAINER) \
 	-u $(shell id -u):$(shell id -g) -e HOME=/tmp/home $(if $(JOBS),-e CJACKSRC_JOBS=$(JOBS)) \
 	$(if $(CJACKSRC_ARCHIVES),-e CJACKSRC_ARCHIVES="$(CJACKSRC_ARCHIVES)") \
-	-v $(CURDIR):/repo -w /repo $(IMAGE)
+	$(if $(filter 1,$(NODISCS)),-e CJACKSRC_NODISCS=1) \
+	-v $(CURDIR):/repo -w /repo $(ISO_MOUNT) $(IMAGE)
 
 TOOLCHAIN_FILES = ext/toolchains/msvc-7.10-3077/bin/cl.exe ext/toolchains/dxsdk-8.1/include/d3d8.h
 
-.PHONY: all game debug modern modern-debug image retail check-rez check-tools check-lithtools check-ext check-toolchain \
+.PHONY: all game debug modern modern-debug image retail retail-ranges art art-check ci progress-ci \
+	check-tools check-lithtools check-ext check-toolchain \
 	test mptest campaign control reference progress progress-update shell clean distclean help
 
 all: game
@@ -56,11 +69,21 @@ help:
 	@echo "                under Xvfb and Wine (build/mptest.sh; out/play/*-mp/)"
 	@echo "make progress   score the build against the retail binaries; fails if a"
 	@echo "                function recorded in progress/identical.txt stops matching"
-	@echo "make progress-update  record the score in progress/ and its README.md"
+	@echo "make progress-update  record the score in progress/ and its README.md, and the"
+	@echo "                hashes make progress-ci checks against in progress/hashes/"
+	@echo "make progress-ci  the check without the retail game: the build against"
+	@echo "                progress/hashes/ (finds no new matches)"
+	@echo "make ci         what CI runs: make NODISCS=1 (the legacy release build without"
+	@echo "                the retail game: no game data), then make progress-ci"
 	@echo "make reference  extract the retail binaries and their function tables into out/reference/"
-	@echo "make retail     fetch the two disc images and install the retail game and its"
-	@echo "                1.1 update from them, and fetch the USA release's two too, for"
-	@echo "                the public archive (ext/rez/, once; every build runs it); check it"
+	@echo "make retail     install the retail game and its 1.1 update from your two disc"
+	@echo "                images and the update in isos/ (once; every build runs it), and check it"
+	@echo "make retail-ranges  write build/retail-ranges.txt from the retail game: the zeroed"
+	@echo "                DLLs inside its archives (for the public archive's install scripts)"
+	@echo "make art        write the retail art the launcher and the server are compiled"
+	@echo "                with into assets/art/ again, from the retail binaries"
+	@echo "make art-check  check that assets/art/ and assets/rez/ are the retail game's"
+	@echo "                (every build with the retail game also does this)"
 	@echo "make shell      a shell in the build container (build/*.sh, ext/tools/ work there)"
 	@echo "make image      (re)build the docker image $(IMAGE)"
 	@echo "make clean      remove out/ and every build output in the source tree"
@@ -68,6 +91,8 @@ help:
 	@echo
 	@echo "Variables: JOBS=<n> (parallel compiles; default one per CPU)"
 	@echo "           CJACKSRC_ARCHIVES=\"private public\" (the archives build/package.sh writes)"
+	@echo "           CJACKSRC_ISOS=<dir> (your disc images and update, if not in isos/), NODISCS=1"
+	@echo "           (without them: out/<name>-nodiscs/, which does not play, and out/<name>-public.tar.gz)"
 	@echo "           IMAGE_BUILD=0 (use the docker image as it is, as CI does)"
 	@echo "           COMPLETE=1, COVERED=1, ACCEPT_LOSSES=1 (progress/README.md)"
 
@@ -83,7 +108,7 @@ modern modern-debug: check-toolchain check-lithtools check-ext retail
 	$(DOCKER_RUN) bash build/variant.sh $@
 
 # IMAGE_BUILD=0: use $(IMAGE) as it is (CI builds it with a layer cache
-# first, .github/workflows/public-archives.yml).
+# first, .github/workflows/ci.yml).
 IMAGE_BUILD ?= 1
 image:
 ifeq ($(IMAGE_BUILD),0)
@@ -96,17 +121,35 @@ endif
 	@echo "== docker image $(IMAGE) ready"
 
 # The retail game the build takes its data from (build/retail.sh): installed
-# by ext/rez/ the first time, checked against ext/rez/games.sha256 every time; and
-# the USA release's disc images, which the public archive's install scripts
-# read too.
-retail: check-rez check-tools image
-	@$(DOCKER_RUN) bash -c 'source build/retail.sh && retail_install && retail_discs && retail_verify'
+# from your disc images and update (isos/, or CJACKSRC_ISOS) by
+# build/discs.py the first time, checked against build/retail-files.txt every
+# time. Nothing with NODISCS=1.
+retail: check-tools image
+ifeq ($(NODISCS),1)
+	@echo "== NODISCS=1: no retail game (the build has no game data; its art is assets/art/)"
+else
+	@$(DOCKER_RUN) bash -c 'source build/retail.sh && retail_install && retail_verify'
+endif
 
 reference: retail
 	$(DOCKER_RUN) bash build/reference.sh
 
-check-rez:
-	@[ -f ext/rez/install-games.sh ] || { echo "error: ext/rez/ is empty -- the disc images and their installer are the ext/rez/ submodule: run git submodule update --init (see ext/rez/README.md)" >&2; exit 1; }
+# build/retail-ranges.txt, written again from the retail game
+# (build/retailextract.py ranges): only needed when what the build takes
+# out of the retail game changes; every build with it checks the list
+retail-ranges: check-tools retail
+	$(DOCKER_RUN) bash -c 'source build/retail.sh && python3 build/retailextract.py ranges write "$$(retail_dir)"'
+
+# The retail art the launcher and the server are compiled with, committed in
+# assets/art/: written again from the retail binaries' resources, or checked
+# against them, with assets/rez/ against the retail Update_v1x1.rez
+# (build/appres.py, build/retailextract.py; every build with the retail game
+# checks them)
+art: check-tools retail
+	$(DOCKER_RUN) bash -c 'source build/retail.sh && python3 build/appres.py write "$$(retail_dir)"'
+
+art-check: check-tools retail
+	$(DOCKER_RUN) bash -c 'source build/retail.sh && python3 build/appres.py check "$$(retail_dir)" && python3 build/retailextract.py assets check "$$(retail_dir)"'
 
 check-tools:
 	@[ -f ext/tools/progress.py ] || { echo "error: ext/tools/ is empty -- the reconstruction tools are the ext/tools/ submodule: run git submodule update --init" >&2; exit 1; }
@@ -154,11 +197,23 @@ progress: retail
 progress-update: retail
 	$(DOCKER_RUN) env ACCEPT_LOSSES=$(ACCEPT_LOSSES) $(EVIDENCE_ENV) bash build/progress.sh update
 
+# Without the retail game: the build against progress/hashes/ (build/progress.sh ci)
+progress-ci: check-tools image
+	$(DOCKER_RUN) bash build/progress.sh ci
+
+# What CI runs (.github/workflows/ci.yml): the legacy release
+# build without the retail game, then the check without it
+ci:
+	$(MAKE) --no-print-directory NODISCS=1 game
+	$(MAKE) --no-print-directory progress-ci
+
 shell: image
 	docker run --rm -it --init --name $(CONTAINER)-shell \
 	  -u $(shell id -u):$(shell id -g) -e HOME=/tmp/home \
-	  -v $(CURDIR):/repo -w /repo $(IMAGE) bash
+	  -v $(CURDIR):/repo -w /repo $(ISO_MOUNT) $(IMAGE) bash
 
+# (out/retail/, the installed retail game, goes too: the next build installs
+# it again from your disc images)
 clean:
 	rm -rf out .wine .build
 	find src -depth -type d \( -name built -o -name Built \) -exec rm -rf {} +

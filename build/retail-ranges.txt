@@ -1,0 +1,22 @@
+## Where the retail game's bytes go in a game directory, beyond the files
+## that the build copies whole (build/retail-files.txt lists those). This
+## list holds no game data: only names, offsets, sizes and SHA-256 values.
+## build/retailextract.py writes it from the installed retail game (`make
+## retail-ranges`). A build with the retail game checks it. The install
+## scripts of a public archive (build/mkinstall.py) use it in place of the
+## retail game.
+##
+## ZERO <archive> <offset> <size> <entry>
+##   A retail game DLL in one of the archives: the build writes zeros over
+##   its data in the game directory's copy. The offset is in the archive.
+## ZSUM <archive> <size> <SHA-256>
+##   The game directory's copy of that archive, with those zeros.
+## The fields are separated by one TAB.
+ZERO	Game.rez	359177885	1011712	TEX/INDIA/SURFREYES.dlm
+ZSUM	Game.rez	1377379693	258a81673a982235fe3795116cae167d94d3d2b0b2c89dd1c874f7d31153897c
+ZERO	GameDLL.rez	4739240	33792	SRES.dll
+ZERO	GameDLL.rez	213160	397312	CRES.dll
+ZERO	GameDLL.rez	610472	1507328	CSHELL.dll
+ZERO	GameDLL.rez	168	212992	CLIENTFX.fxd
+ZERO	GameDLL.rez	2117800	2621440	OBJECT.lto
+ZSUM	GameDLL.rez	4773210	9f757696cb01d02b058fa601745020b275915ae898634d9201946b10ca429dc8

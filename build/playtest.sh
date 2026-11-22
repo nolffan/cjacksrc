@@ -15,6 +15,10 @@
 # (src/cjacksrc/xinput/padread.h). The adapted copy is written to
 # out/play/playtest-cjack.sh each run; ext/tools/ is not changed.
 set -u
+# a game directory built without the retail game (NODISCS=1) does not play
+for a in "$@"; do
+    [ ! -f "$a/NOT-PLAYABLE.txt" ] || { cat "$a/NOT-PLAYABLE.txt"; exit 2; }
+done
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 mkdir -p "$REPO/out/play"
 OUT="$REPO/out/play/playtest-cjack.sh"

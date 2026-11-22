@@ -1,7 +1,7 @@
 # The retail game's layout, for ext/tools/retailextract.py (it reads this file
 # from build/; see its header): Contract J.A.C.K. (Europe) with the English
-# 1.1 update, as ext/rez/ installs it (ext/rez/games/contract-jack-eu-1.1,
-# build/retail.sh).
+# 1.1 update, as build/discs.py installs it (out/retail/contract-jack-eu-1.1,
+# build/retail.sh). build/retailextract.py and build/mkinstall.py read it too.
 
 # The archives of the retail install the game directory takes, under their
 # installed names: the discs' (GameDLL.rez holds the 1.0 game DLLs; our copy
@@ -39,25 +39,17 @@ OPEN_RUNTIME = [
     ("binkw32.dll", "src/modern/binkw32 + ext/ffmpeg: our Bink player"),
 ]
 
-# --- the public archive's install scripts (ext/tools/mkinstall.py) ------------
+# --- the public archive's install scripts (build/mkinstall.py) ------------
 # The game's data is copied out of the player's own disc images -- the
 # European or the USA release's two discs (their InstallShield 6 cabinets
 # span both: data1.cab, data2.cab on disc 1, data3.cab on disc 2) -- by
-# build/game-scripts/linux-install.sh and windows-install.ps1 with the list
-# mkinstall.py writes. The 1.1 update's data ships with the release
-# (cjacksrc.rez), so they ask for the discs alone.
-INSTALL_RELEASE = "contract-jack-eu-1.1"
-INSTALL_UPDATE = None
-_CJ = "Contract J.A.C.K."
-INSTALL_DISCS = {
-    "eu1": f"{_CJ} (Europe) (Disc 1)",
-    "eu2": f"{_CJ} (Europe) (Disc 2)",
-    "us1": f"{_CJ} (USA) (Disc 1)",
-    "us2": f"{_CJ} (USA) (Disc 2)",
-}
-INSTALL_ALIASES = {}
-INSTALL_REGIONS = {"Europe": ("eu1", "eu2"), "USA": ("us1", "us2")}
-INSTALL_SETS = [("Europe", ["eu1", "eu2"]), ("USA", ["us1", "us2"])]
+# build/game-scripts/linux-install.sh, windows-install.ps1 and
+# mac-install.command, with the list build/mkinstall.py writes from
+# build/retail-files.txt (the discs, and where each file is on them). The
+# 1.1 update's data ships with the release (cjacksrc.rez), so they ask for
+# the discs alone. INSTALL_TAG is the word in the scripts' data markers
+# (__CJACK_INSTALL_DATA__, #__CJACK_PS__, CJACKINSTALL); INSTALL_BAT_HEADER
+# is the .bat's header.
 INSTALL_TAG = "CJACK"
 INSTALL_BAT_HEADER = r"""@echo off
 rem windows-install.bat -- install the game data from your Contract J.A.C.K. discs.

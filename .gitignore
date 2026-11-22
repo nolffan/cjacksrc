@@ -1,3 +1,8 @@
+# Your own disc images and update (hard links are good), which make retail
+# installs the retail game from (build/discs.py)
+/isos/
+# the ext/rez/ submodule of old checkouts, which the build no longer uses
+/ext/rez/
 # Everything the build writes
 # (in any directory: a run started from the wrong directory makes one there)
 out/

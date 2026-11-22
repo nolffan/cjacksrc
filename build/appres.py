@@ -1,23 +1,31 @@
 #!/usr/bin/env python3
-"""The launcher's and the dedicated server's art, from the retail game.
+"""The launcher's and the dedicated server's art: committed in assets/art/.
 
-  build/appres.py <retail game directory> <output directory>
+  build/appres.py install            assets/art/ -> src/Game/built/retail/
+  build/appres.py write <retaildir>  assets/art/, from the retail binaries
+  build/appres.py check <retaildir>  fail unless assets/art/ is what the
+                                     retail binaries give
 
 Contract J.A.C.K.'s launcher (ContractJack.exe) and dedicated server
 (ContractJackServer.exe) carry their art in their resources: the launcher's
 backgrounds and buttons (76 bitmaps), its sounds (8 waves), its icon and
 cursor; the server's splash screen and two icons. None of it was ever
-released (NOLF2's source release carries NOLF2's), so, as the game's data,
-it is taken from the retail game when the game is built, never kept in this
-repository: this writes each one back out of the retail image as the file
-the resource compiler reads -- a bitmap with its BITMAPFILEHEADER, a wave as
-it is, an icon or cursor group as an .ico or .cur file -- into
-<output>/Launcher/ and <output>/ServerApp/, where the projects' resource
-scripts find them (their /i paths). Compiled again, each resource is the
-retail one byte for byte.
+released in source form (NOLF2's source release carries NOLF2's). So that a
+build without the retail game makes the same binaries, it is committed,
+unchanged, in assets/art/Launcher/ and assets/art/ServerApp/
+(assets/README.md), as the files the resource compiler reads: a bitmap with
+its BITMAPFILEHEADER, a wave as it is, an icon or cursor group as an .ico
+or .cur file. Compiled again, each resource is the retail one byte for
+byte.
 
-build/compile.sh runs it into src/Game/built/retail/ before the compile; it
-writes only what is missing or differs, so a rebuild recompiles nothing.
+`install` (build/compile.sh, before the compile) copies them into
+src/Game/built/retail/Launcher/ and ServerApp/, where the projects'
+resource scripts find them (their /i paths); it writes only what is
+missing or differs, so a rebuild recompiles nothing. `write` (make art)
+writes assets/art/ again out of the retail images (the 1.1 update's
+ContractJack.exe and ContractJackServer.exe, as build/discs.py installs
+them); `check` (make art-check, and every build with the retail game)
+compares.
 """
 import os
 import struct
@@ -123,11 +131,14 @@ def group_file(res, group, kind):
     return struct.pack("<HHH", 0, kind, n) + b"".join(dirents) + b"".join(images)
 
 
-def main():
-    if len(sys.argv) != 3:
-        sys.exit(__doc__)
-    game, outdir = sys.argv[1:]
-    written = 0
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ART = os.path.join(REPO, "assets", "art")
+BUILT = os.path.join(REPO, "src", "Game", "built", "retail")
+
+
+def retail_art(game):
+    """{subdirectory: {file name: bytes}} out of the retail images."""
+    out = {}
     for image, (sub, names) in IMAGES.items():
         path = os.path.join(game, image)
         if not os.path.isfile(path):
@@ -144,8 +155,30 @@ def main():
         missing = [v for (t, n), v in names.items() if v not in files]
         if missing:
             sys.exit(f"appres: {image} lacks {', '.join(missing)}")
-        d = os.path.join(outdir, sub)
+        out[sub] = files
+    return out
+
+
+def committed_art():
+    out = {}
+    for _image, (sub, _names) in IMAGES.items():
+        d = os.path.join(ART, sub)
+        if not os.path.isdir(d):
+            sys.exit(f"appres: no assets/art/{sub}/ -- the art is committed there")
+        out[sub] = {n: open(os.path.join(d, n), "rb").read() for n in sorted(os.listdir(d))
+                    if os.path.isfile(os.path.join(d, n))}
+    return out
+
+
+def write_files(root, art, remove=False):
+    written = 0
+    for sub, files in art.items():
+        d = os.path.join(root, sub)
         os.makedirs(d, exist_ok=True)
+        if remove:
+            for n in os.listdir(d):
+                if n not in files:
+                    os.unlink(os.path.join(d, n))
         for name, data in sorted(files.items()):
             p = os.path.join(d, name)
             if os.path.isfile(p) and open(p, "rb").read() == data:
@@ -153,8 +186,24 @@ def main():
             with open(p, "wb") as f:
                 f.write(data)
             written += 1
-    if written:
-        print(f"   appres: {written} file(s) of the launcher's and the server's art from {game}")
+    return written
+
+
+def main():
+    a = sys.argv[1:]
+    if a == ["install"]:
+        n = write_files(BUILT, committed_art())
+        if n:
+            print(f"   appres: {n} file(s) of the launcher's and the server's art from assets/art/")
+    elif len(a) == 2 and a[0] == "write":
+        n = write_files(ART, retail_art(a[1]), remove=True)
+        print(f"== assets/art/: {n} file(s) written from {a[1]}")
+    elif len(a) == 2 and a[0] == "check":
+        if committed_art() != retail_art(a[1]):
+            sys.exit("appres: assets/art/ is not what the retail game gives -- write it again: make art")
+        print("== assets/art/: the retail launcher's and server's art, unchanged")
+    else:
+        sys.exit(__doc__)
 
 
 if __name__ == "__main__":

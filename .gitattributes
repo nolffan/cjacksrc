@@ -6,3 +6,7 @@ src/Game/ClientRes/TO2/Lang/*/intro.txt -text
 
 # assets/rez/: the retail data the release ships, byte for byte as published
 assets/rez/** -text -diff
+
+# assets/art/: the retail art the launcher and the server compile in, as
+# build/appres.py writes it, byte for byte
+assets/art/** -text -diff
