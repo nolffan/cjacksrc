@@ -80,18 +80,31 @@ function by function, and how the scoring works:
 
 ## Building
 
-Needs docker and the submodules (`git submodule update --init`):
-`ext/toolchains/` (the compilers), `ext/rez/` (which fetches the European discs from
-archive.org and installs the game with its 1.1 update), `ext/tools/` (the
-reconstruction tools) and `ext/lithtools/` (whose `lithrez` packs the 1.1
-update's data, `assets/`, into `cjacksrc.rez`); and, for `make modern`, `ext/ffmpeg` (FFmpeg n8.1.3,
-which the modern build's Bink player is built on, by `build/ext.sh`).
+Needs docker, the submodules (`git submodule update --init`):
+`ext/toolchains/` (the compilers), `ext/tools/` (the reconstruction tools)
+and `ext/lithtools/` (whose `lithrez` packs the 1.1 update's data,
+`assets/rez/`, into `cjacksrc.rez`); and, for `make modern`, `ext/ffmpeg`
+(FFmpeg n8.1.3, which the modern build's Bink player is built on, by
+`build/ext.sh`). And bring your own discs: your images of the two European
+discs (redump's `Contract J.A.C.K. (Europe) (Disc 1)`, redump ID 69798, and
+`(Disc 2)`, redump ID 69799, or any correct copy of them) and your copy of
+the free English 1.1 update, `contractjack_update_en_10_11.exe`, in
+`isos/` (hard links are good) or in `CJACKSRC_ISOS=<directory>`. `make
+retail`, which every build runs, installs the retail game from them into
+`out/retail/` once (`docs/BUILDING.md`, "What you need").
 
 ```sh
 make            # out/cjack-legacy-release/: what is built so far, with the retail data
 make progress   # score the build against the retail binaries
+make NODISCS=1  # the same binaries without the discs (as CI builds), and the public archive
 make help       # everything else
 ```
+
+The repository holds no game data of the discs. It holds two sets of
+retail files, unchanged (`assets/README.md`): the free 1.1 update's data
+(`assets/rez/`), and the art that the retail launcher and dedicated
+server are compiled with (`assets/art/`), so that a build without the
+discs makes the same binaries.
 
 Each build also makes two archives of its game directory
 (`build/package.sh`): `out/<name>-private.tar.gz`, with the retail game's
@@ -99,8 +112,8 @@ data, for your own machines, and `out/<name>-public.tar.gz`, without
 the discs' data, to give to other people (it carries only the free 1.1
 update's, as `cjacksrc.rez`: `assets/README.md`). The public one
 carries scripts that copy the rest out of the player's own images of both
-discs (European or USA; a plain `.iso`, redump's `.bin`/`.cue` or its
-`.zip`), checking every file they write (`ext/tools/mkinstall.py`):
+discs (European or USA; a plain `.iso`, a raw `.bin`/`.cue` or a `.zip` of
+one), checking every file they write (`build/mkinstall.py`):
 
 ```sh
 cjack-modern-release/linux-install.sh disc1.zip disc2.zip    # Linux
@@ -110,6 +123,14 @@ cjack-modern-release/mac-install.command disc1.zip disc2.zip # a Mac, for CrossO
 On Windows, drop the two images onto `windows-install.bat`. Each script
 also finds them in the game directory or the one above it by itself
 (double-click `mac-install.command` in Finder), and can be run again.
+`sha256sum -c SHA256SUMS` in the game directory checks the install.
+
+To upgrade, unpack the new release over your installed game (the same
+build, legacy or modern): put the files of its directory into your game's
+directory, e.g. `tar xzf <archive> --strip-components=1 -C <game
+directory>`. Do not run the installer again: the release replaces all of
+our files, and the files from your discs, your saved games and your
+settings stay.
 
 Both archives also carry the scripts that start the game
 (`build/game-scripts/`): `linux-run.sh` (starts the game under Wine, in a
@@ -156,4 +177,4 @@ This project uses the work of others:
   player is built.
 - **Wine**, which runs the game on Linux.
 - **redump.org**, for the verified disc images that the install scripts
-  check, and **archive.org**, which keeps them.
+  check.

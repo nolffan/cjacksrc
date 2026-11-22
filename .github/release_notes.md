@@ -1,5 +1,5 @@
 <!--
-The release text (.github/workflows/public-archives.yml, the job "release"):
+The release text (.github/workflows/ci.yml, the job "release"):
 {{TAG}}, {{ARCHIVE}} and {{REPO}} are filled in, and this comment is left out.
 -->
 ## Download
@@ -13,14 +13,14 @@ The release text (.github/workflows/public-archives.yml, the job "release"):
 
 **No game data is included beyond the free 1.1 update.** The update's data, which was a free public download, ships as `cjacksrc.rez`. A platform specific installer is included that copies the rest of the game's data from your own images of the two discs of the European or the USA release (read, not run).
 
-Supported images, as redump names them (a plain `.iso`, redump's `.bin`/`.cue`, or redump's `.zip`):
+Supported images (the redump dumps of the two discs; a plain `.iso`, a raw `.bin`/`.cue`, or a `.zip` of one):
 
-- Europe: `Contract J.A.C.K. (Europe) (Disc 1)`, `Contract J.A.C.K. (Europe) (Disc 2)`
-- USA: `Contract J.A.C.K. (USA) (Disc 1)`, `Contract J.A.C.K. (USA) (Disc 2)`
+- Europe: `Contract J.A.C.K. (Europe) (Disc 1)`, redump ID 69798, and `Contract J.A.C.K. (Europe) (Disc 2)`, redump ID 69799
+- USA: `Contract J.A.C.K. (USA) (Disc 1)`, redump ID 12075, and `Contract J.A.C.K. (USA) (Disc 2)`, redump ID 12076
 
 ## Install
 
-**This is the whole game, not a patch.** Unpack it into a new, empty directory, not over an earlier release or another installation. Copy your old `Save` and `Profiles` folders across to keep your saved games and profiles.
+**This is the whole game, not a patch.** For a first installation, unpack it into a new, empty directory and run the installer. **To upgrade, unpack it over your installed game** (the same build, legacy or modern): put the files of its directory into your game's directory, e.g. `tar xzf <archive> --strip-components=1 -C <game directory>`. Do not run the installer again: the files from your discs, your saved games and your settings stay. `sha256sum -c SHA256SUMS` in the game directory checks the install.
 
 ### Windows
 

@@ -24,8 +24,10 @@ could be found (2026-10).
 
 ## The retail game
 
-`ext/rez/games/contract-jack-eu-1.1` (`build/retail.sh`): the European discs
-with the English 1.1 update (`rez`'s `contract-jack-eu-1.1`). The European
+`out/retail/contract-jack-eu-1.1` (`build/retail.sh`, `build/discs.py`): the
+European discs with the English 1.1 update, installed from your own disc
+images and update (`docs/BUILDING.md`, "What you need"; until 2026-11 the
+`ext/rez/` submodule installed it as `contract-jack-eu-1.1`). The European
 and USA releases' binaries are identical; only the web links differ. 1.1
 replaced the engine, the launcher, the dedicated server, `GameSpy.dll` and
 three game DLLs (`Update_v1x1.rez`: `CSHELL.dll`, `OBJECT.lto`,

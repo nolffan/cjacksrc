@@ -7,18 +7,42 @@ parts of it by hand, and how the game is packaged.
 
 * **Linux with Docker.** The compilers are Win32 programs and run under Wine
   in a container; the host needs nothing else (no Wine, no Python).
+* **Your own images of the two discs** of *Contract J.A.C.K.* (Europe), and
+  **your copy of the free English 1.1 update**,
+  `contractjack_update_en_10_11.exe` (7564402 bytes, SHA-256
+  `7511a4a731a5d4eae31c669522c2a97ce1c73c5f72ef832f3db77cb51ef992b6`). The
+  build takes the game's data from the discs, and the retail binaries that
+  `make progress` compares against from the update. This repository does
+  not supply them. Put the three files in `isos/` at the root of the
+  checkout, or set `CJACKSRC_ISOS=<directory>` (make mounts that directory
+  read-only in the container). The directory must hold the files, not
+  symbolic links to files outside it: the container cannot follow those. A
+  hard link is good and uses no more disk: `ln <image> isos/`. A disc image
+  can be:
+  * a `.iso`, 2048-byte sectors (your own rip, for example);
+  * a raw `.bin`, 2352-byte MODE1 sectors, with or without its `.cue`;
+  * a `.zip` that holds one `.bin` or `.iso` (read in place).
+
+  For example, the redump dumps of the discs are good images:
+  `Contract J.A.C.K. (Europe) (Disc 1)` (redump ID 69798) and
+  `Contract J.A.C.K. (Europe) (Disc 2)` (redump ID 69799). Any correct copy
+  of the discs is good: the build does not check the image as a whole. It
+  recognises each disc by its volume label and size, and the update by its
+  size and SHA-256, and it checks each file that it installs against
+  `build/retail-files.txt`.
+
+  `make retail` (every build runs it) installs the game from them into
+  `out/retail/contract-jack-eu-1.1/` the first time, as the discs' setup and
+  then the update's setup do (`build/discs.py`; it runs neither).
+  `build/retail-files.txt` is the list of the installed files: for each
+  one, its size, its SHA-256 and the byte ranges of a disc image or of the
+  update that it is read from. It holds no game data. Without the files,
+  `make` stops with a message that tells you what to supply. To build
+  without them, see "The CI build: without the retail game" below.
 * **The submodules**: `git submodule update --init`.
   * `ext/toolchains/`, the compilers: Visual C++ .NET 2003 (13.10.3077, the
     compiler every retail binary names), the DirectX 8.1 SDK, and VC6's
     for the one object of `SndDrv.dll` it built. See `ext/toolchains/README.md`.
-  * `ext/rez/`, the retail game the build takes its data from. It fetches the
-    redump images of the two European discs of *Contract J.A.C.K.* from
-    archive.org, checks them, and installs the game from them as its own
-    setup would, then the English 1.1 update, into
-    `ext/rez/games/contract-jack-eu-1.1/`, checked file by file against
-    `ext/rez/games.sha256`; and the USA release's two discs, which the public
-    archive's install scripts are made against too (below). `make` does it
-    the first time (`make retail`); see `ext/rez/README.md`.
   * `ext/tools/`, the reconstruction tools, shared with nolfsrc and nolf2src.
   * `ext/lithtools/` (fetched shallow), for its `lithrez`: `build/lithrez.sh`
     builds it (CMake and Ninja in the build image, without its Qt GUI)
@@ -28,23 +52,27 @@ parts of it by hand, and how the game is packaged.
     depth 1), which `build/ext.sh` builds, with Zig's C compiler in the
     build image, into the modern build's Bink player, `binkw32.dll`
     (`out/ext/`, about 15 MB of libraries and 100 MB of Zig's cache).
-* About 10 GB of disk: 3.4 GB for the docker image, 3.5 GB in `ext/rez/` (the
-  disc images of both releases, zipped and unzipped, and the installed
-  game), and a game directory in `out/` for each build (the retail files
-  the build does not change are hard links to `ext/rez/games/`), with its build
-  tree, Wine prefix and archives.
+* About 9 GB of disk: 3.4 GB for the docker image, 1.6 GB for the installed
+  retail game in `out/retail/`, 1 GB for the two disc images in `isos/`
+  (none if they are hard links), and a game directory in `out/` for each
+  build (the retail files the build does not change are hard links to
+  `out/retail/`), with its build tree, Wine prefix and archives.
 
 ## What `make` does
 
-1. Checks the compilers are in `ext/toolchains/` and that `ext/rez/` and `ext/tools/`
-   are there.
+1. Checks the compilers are in `ext/toolchains/` and that `ext/tools/` and
+   `ext/lithtools/` are there.
 2. Builds the docker image `cjacksrc-build` from `docker/Dockerfile` if
    needed (a few minutes, once).
-3. `make retail`, in a container: the first time, fetch the disc images and
-   install them (`build/retail.sh`); every time, check the installed files.
+3. `make retail`, in a container: the first time, installs the retail game
+   from your disc images and update into `out/retail/contract-jack-eu-1.1/`
+   (`build/discs.py install`, about half a minute); every time, checks the
+   installed files against `build/retail-files.txt` (the result is
+   remembered in `out/.retail-verified` while the files are unchanged). See
+   `build/retail.sh`. `make clean` removes the install with the rest of
+   `out/`; the next build installs it again.
 4. Runs `build/all.sh` in a throwaway container (`--rm --init`, named
-   `cjacksrc-build`), as your user, with the checkout (and so `ext/rez/`)
-   mounted at `/repo`.
+   `cjacksrc-build`), as your user, with the checkout mounted at `/repo`.
 
 `build/all.sh` then:
 
@@ -53,7 +81,8 @@ parts of it by hand, and how the game is packaged.
 | 1. resources | the game data from the retail game: the `.rez` archives (the retail game DLLs inside them zeroed), the movies, the shipped `autoexec.cfg` and default profile (`build/retail.py` says which) | `out/cjack-legacy-release/` |
 | 1b. assets | the free 1.1 update's data, committed in `assets/rez/` (`assets/README.md`: what its `Update_v1x1.rez` carries besides the game DLLs), packed by lithtools' `lithrez` with a fixed time, so the archive is the same bytes on every build; it loads where the update's archive did, after the discs' archives and before `custom/` | `out/cjack-legacy-release/cjacksrc.rez` |
 | 2. third-party runtime | Bink (`binkw32.dll`) and the Microsoft C++ and MFC 7.1 runtime DLLs from the retail game: licensed binaries with no source. The modern builds take only the Microsoft runtime, and our `binkw32.dll` on FFmpeg, which `build/ext.sh` builds from `src/modern/binkw32/` and `ext/ffmpeg` (`MODERN.md` X-1) | `out/cjack-legacy-release/` |
-| 3. compile | `build/compile.sh`: every compile and link, by `build/build.mk`, of every workspace in the tree (`WORKSPACES`: `ltmsg`, `snddrv`, `GameSpy`, the game's `TO2.dsw` with the launcher and the dedicated server, the engine's `Engine.dsw`); first the launcher's and the server's art, which their resource scripts compile, out of the retail images (`build/appres.py`) | `src/*/built/` |
+| 2b. checks | `assets/art/` against the retail binaries' resources (`build/appres.py check`), and `assets/rez/` against the retail `Update_v1x1.rez` (`build/retailextract.py assets check`): the committed retail data must be the retail game's (`make art-check` does the same) | |
+| 3. compile | `build/compile.sh`: every compile and link, by `build/build.mk`, of every workspace in the tree (`WORKSPACES`: `ltmsg`, `snddrv`, `GameSpy`, the game's `TO2.dsw` with the launcher and the dedicated server, the engine's `Engine.dsw`); first the launcher's and the server's art, which their resource scripts compile, from `assets/art/` (`build/appres.py install`) | `src/*/built/` |
 | 4. assemble | the built binaries into the game directory; the game DLLs go in `custom/`, last in the rez stack (`cjackcmds.txt`). A binary whose source is not here yet is left out and named | `out/cjack-legacy-release/` |
 | 5. audit | every PE file in the game directory listed with its origin (`MANIFEST.txt`); the build fails if one is unaccounted for, or if a `.rez` archive still holds one | |
 | 6. package | the game directory as a compressed tar, whole (`-private`), and without the retail game's files plus the scripts that install them from the player's own disc images (`-public`; below) | `out/cjack-legacy-release-private.tar.gz`, `-public.tar.gz` |
@@ -64,8 +93,14 @@ parts of it by hand, and how the game is packaged.
 make progress     # score the build against the retail binaries, function by
                   #   function; fails if a function recorded as byte-identical
                   #   in progress/identical.txt no longer is
-make progress-update   # record the score in progress/ and its README.md
+make progress-update   # record the score in progress/ and its README.md, and the
+                  #   hashes that make progress-ci checks in progress/hashes/
+make progress-ci  # the check without the retail game, against progress/hashes/
+make ci           # what CI runs: make NODISCS=1, then make progress-ci
 make reference    # the retail binaries and their function tables, in out/reference/
+make retail-ranges # build/retail-ranges.txt again, from the retail game
+make art          # assets/art/ again, from the retail binaries
+make art-check    # assets/art/ and assets/rez/ against the retail game
 make shell        # a shell in the build container, at /repo
 make clean        # remove out/ and every build output in the source tree
 make distclean    # clean, and remove the docker image
@@ -103,61 +138,99 @@ Every game directory is packaged twice by `build/package.sh`:
 * `out/<directory>-public.tar.gz` (about 5 MB): the same without anything that came
   from the discs -- every file `MANIFEST.txt` lists as `data` or
   `THIRD-PARTY`; it keeps `cjacksrc.rez`, the free 1.1 update's data
-  (origin `asset`) -- and with two scripts that install those files from
+  (origin `asset`) -- and with three scripts that install those files from
   the player's own disc images of *Contract J.A.C.K.* (the European or the
-  USA release): `linux-install.sh` and `windows-install.bat` (`ext/tools/mkinstall.py`, with
-  the layout in `build/retail.py`). They check every file they write
-  against its SHA-256, so the result is the private archive's directory,
-  byte for byte. The one to give to other people.
+  USA release): `linux-install.sh`, `windows-install.bat` and
+  `mac-install.command` (`build/mkinstall.py`). They check every file they
+  write against its SHA-256, so the result is the private archive's
+  directory, byte for byte. Its `SHA256SUMS` lists every file of the
+  archive and every file the scripts write (but `autoexec.cfg` and
+  `Profiles/Default.prf`, which the game rewrites): `sha256sum -c
+  SHA256SUMS` checks an install. The one to give to other people.
 
 `LICENSE_NOTES.md` says what each holds and under whose terms.
 
 Nothing is installed or run from the discs. Contract J.A.C.K.'s setup
 stores its files compressed in InstallShield 6 cabinets that span both
 discs (`data1.hdr`, `data1.cab` and `data2.cab` on disc 1, `data3.cab` on
-disc 2). `ext/tools/mkinstall.py` works out, against the images in
-`ext/rez/isos/`, where every byte the game needs is, one way per release (the
-cabinets lie at other offsets on the USA discs); it reads every way back
-and checks it against the retail file before it writes the list. A script
-then needs no InstallShield or ISO 9660 code, only an inflater: it
-recognises each image by its size and SHA-256, and writes
+disc 2). `build/retail-files.txt` records, for each release, where every
+byte the game needs is on the discs (the cabinets lie at other offsets on
+the USA discs). `build/mkinstall.py` writes the scripts' list from it and
+from `build/retail-ranges.txt` alone: it needs no disc image and no retail
+game. A script then needs no InstallShield or ISO 9660 code, only an
+inflater: it recognises each image by its size and SHA-256, and writes
 each of our files from its retail file, with the retail game DLLs inside
 the archives as zeros. On Linux `python3`'s zlib inflates (bash and
 coreutils do the rest); on Windows, PowerShell 5.1's .NET
-`DeflateStream`. An image is a plain `.iso`, redump's `.bin` (or its
-`.cue`) or redump's `.zip`, converted to a temporary `.iso` first.
+`DeflateStream`; on a Mac, Perl's `Compress::Raw::Zlib`. An image is a
+plain `.iso`, a raw `.bin` (or its `.cue`) or a `.zip` of one, converted to
+a temporary `.iso` first.
 
-The public archive is made only if `ext/rez/isos/` has the `.iso` of both
-discs of both releases: `make retail` fetches the USA ones too
-(`build/retail.sh`'s `retail_discs`). `CJACKSRC_ARCHIVES` says which archives
-to write (default `private public`): `make CJACKSRC_ARCHIVES=public` (or any
-variant target) writes only the public one, and fails rather than skip it
-without the disc images. `IMAGE_BUILD=0` makes the targets use the docker
-image as it is instead of building it.
+`build/retail-ranges.txt` is metadata of the retail game, and no game data:
+where the retail game DLLs are in the archives, and the SHA-256 of each
+such archive after they are zeroed. `make retail-ranges` writes it again
+from the retail game. A build with the retail game checks it in step 1,
+and `build/mkinstall.py` checks each file of a game directory built with
+the retail game against what the scripts write.
 
-### GitHub Actions
+`CJACKSRC_ARCHIVES` says which archives to write (default `private
+public`): `make CJACKSRC_ARCHIVES=public` (or any variant target) writes
+only the public one. `IMAGE_BUILD=0` makes the targets use the docker image
+as it is instead of building it.
 
-`.github/workflows/public-archives.yml` builds the legacy release game and
-all three variants with `CJACKSRC_ARCHIVES=public` on every push to `master`,
-every pull request and on demand, each in a job of its own and all four at
-the same time (one failing still lets the others finish), runs `make
-progress` on the legacy release build (a function recorded as
-byte-identical that stops matching fails the run), and keeps the four
-public archives as the run's artifacts, each the `.tar.gz` itself rather
-than a zip around it. The private archives are never made there. Its steps
-are the make targets above, so a run can be reproduced locally:
+### The CI build: without the retail game
+
+The GitHub Actions workflow `.github/workflows/ci.yml` runs on every push to
+`master`, every `v*` tag and every pull request. It has no disc images and
+no retail data. It builds the four variants, each in a job of its own named
+for the variant, with `CJACKSRC_ARCHIVES=public`:
 
 ```sh
-git submodule update --init                 # ext/toolchains/, ext/rez/, ext/tools/, ext/lithtools/
-make image && make retail                   # (CI: the image from its layer cache, IMAGE_BUILD=0)
+make NODISCS=1               # cjack-legacy-release, then make progress-ci
+make NODISCS=1 debug         # cjack-legacy-debug
+make NODISCS=1 modern        # cjack-modern-release
+make NODISCS=1 modern-debug  # cjack-modern-debug
+```
+
+Each job uploads its public archive, `out/<name>-public.tar.gz`, as a
+workflow artifact. A push to `master` puts the two modern archives on the
+pre-release "nightly", and a `v*` tag on a release of that tag (the
+workflow's header has the details). The CI never makes a private archive.
+
+`make NODISCS=1 [variant]` (`build/all.sh` with `CJACKSRC_NODISCS=1`)
+compiles every binary as `make` does. The binaries are the same as in a
+build with the retail game, because the retail art that they are compiled
+with is committed (`assets/art/`). These are the differences:
+
+* Steps 1 and 2 copy no game data and no Bink or Microsoft runtime. They
+  write only the manifest's rows of those files, from
+  `build/retail-files.txt`. The modern build makes its Bink player as
+  always.
+* Step 2b does not occur: `make progress` and every build with the retail
+  game check `assets/art/` and `assets/rez/`.
+* The game directory is `out/<name>-nodiscs/`, with `NOT-PLAYABLE.txt` in
+  it. It does not play: `linux-run.sh`, `linux-server.sh` and
+  `build/playtest.sh` refuse it.
+* Step 6 makes only the public archive, `out/<name>-public.tar.gz`. This is
+  the playable form. Unpack it and run its install script with your disc
+  images.
+
+The public archive is the same as that of a build with the retail game:
+the same files, and the same install scripts.
+
+`make progress-ci` is described in `progress/README.md`, "The check without
+the retail game". `make ci` runs the legacy release build and that check on
+your own machine, also when you have the disc images. The steps of the
+workflow are the make targets above, so a run can be done again locally:
+
+```sh
+git submodule update --init ext/tools ext/toolchains ext/lithtools ext/ffmpeg
+make image                                  # (CI: the image from its layer cache, IMAGE_BUILD=0)
 export CJACKSRC_ARCHIVES=public
-make && make progress && make debug && make modern && make modern-debug
+make NODISCS=1 && make progress-ci
+make NODISCS=1 debug && make NODISCS=1 modern && make NODISCS=1 modern-debug
 ls out/*-public.tar.gz
 ```
 
-A first job, "prepare", fetches the redump zips of the European and the
-USA discs (2.2 GB from archive.org) only if the cache (keyed on
-`ext/rez/isos/SHA256SUMS`, against which `ext/rez/fetch-isos.sh` checks them either
-way) does not have them, so the builds never all download them at once,
-and it writes the docker image's layer cache, which the builds only read.
-The submodules are fetched over HTTPS at depth 1.
+The job "prepare" writes the docker image's layer cache once, which the
+builds only read. The submodules are fetched over HTTPS at depth 1.
