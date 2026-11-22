@@ -203,12 +203,15 @@ done
 python3 - "$OUT/MANIFEST.txt" <<'PY'
 import os, sys
 p = sys.argv[1]
+# (built without the retail game: its rows stand for files that are not here)
+nodiscs = os.path.exists(os.path.join(os.path.dirname(p), "NOT-PLAYABLE.txt"))
 rows = {}
 for line in open(p).read().splitlines():
     if "\t" in line and not line.startswith("#"):
         origin, path = line.split("\t", 1)
         # a file an older build put here and this one removed
-        if os.path.exists(os.path.join(os.path.dirname(p), path)):
+        if os.path.exists(os.path.join(os.path.dirname(p), path)) or \
+                (nodiscs and origin.startswith(("data ", "THIRD-PARTY "))):
             rows[path] = origin
 with open(p, "w") as f:
     f.write("# origin<TAB>path, one row per file build/all.sh put here\n")

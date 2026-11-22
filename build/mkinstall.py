@@ -128,6 +128,8 @@ def main():
         if m.group(3) not in files:
             sys.exit(f"mkinstall: {rel}: {m.group(3)} is not in build/retail-files.txt")
         wanted[rel] = m.group(3)
+    if not wanted:
+        sys.exit(f"mkinstall: {game}/MANIFEST.txt names no file of the retail game")
     for rel in list(wanted) + list(wanted.values()):
         if re.search(r"[\s\"'`$\\%!]", rel):
             sys.exit(f"mkinstall: {rel}: a name the scripts do not quote")
