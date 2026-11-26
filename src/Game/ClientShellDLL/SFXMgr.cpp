@@ -994,6 +994,14 @@ void CSFXMgr::DeleteSFX(CSpecialFX* pFX)
 		}
 		break;
 
+		// RETAIL: the aim magnet's case before the chassis' (CShell.dll
+		// 0x100e1510's jump table)
+		case SFX_AIMMAGNET_ID :
+		{
+			g_SFXBank_AimMagnet.Delete((CAimMagnetFX*)pFX);
+		}
+		break;
+
 		case SFX_CHASSISPIECE_ID :
 		{
 			g_SFXBank_ChassisPiece.Delete((ChassisPieceFX*)pFX);
@@ -1003,12 +1011,6 @@ void CSFXMgr::DeleteSFX(CSpecialFX* pFX)
 		case SFX_CHASSIS_ID :
 		{
 			g_SFXBank_Chassis.Delete((ChassisFX*)pFX);
-		}
-		break;
-
-		case SFX_AIMMAGNET_ID :
-		{
-			g_SFXBank_AimMagnet.Delete((CAimMagnetFX*)pFX);
 		}
 		break;
 

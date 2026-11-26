@@ -62,8 +62,9 @@ unsigned short DecodeResponse( char* buf, int bytes, sockaddr_in* from )
 
 	if( bytes < iphdrlen + ICMP_MIN )
 	{
-		// RETAIL: the assert is on line 225 of Monolith's Ping.cpp.
-#line 225
+		// RETAIL: the assert is on line 225 of Monolith's Ping.cpp, at the
+		// path Monolith built from (GameSpy.dll 0x10016544).
+#line 225 "C:\\proj\\to2\\source\\Game\\Libs\\GameSpy\\Ping.cpp"
 		assert( false );
 	}
 

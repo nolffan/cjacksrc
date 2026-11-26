@@ -56,13 +56,15 @@ CInterfaceMgr*  g_pInterfaceMgr = LTNULL;
 #define MAX_INTERFACE_LIGHTS	5
 #define INVALID_ANI			((HMODELANIM)-1)
 
-// RETAIL: 0x100637e0: Contract J.A.C.K.'s five intro movies.
+// RETAIL: 0x100637e0: Contract J.A.C.K.'s five intro movies. The first
+// is VU Games' (the jump table's case 0 is the VUGlogo.bik case, the fourth
+// in the source), then Sierra's, LithTech's, Jupiter's and NVidia's.
 static enum MovieOrderEnum 
 {
+	eVUGames,
 	eSierra,
 	eLithTech,
 	eJupiter,
-	eVUGames,
 	eNVidia
 };
 
@@ -71,7 +73,7 @@ bool g_bLAN = false;
 
 static MovieOrderEnum gMovieOrder[] =
 {
-	eSierra, eLithTech, eJupiter, eVUGames, eNVidia
+	eVUGames, eSierra, eLithTech, eJupiter, eNVidia
 };
 
 LTFLOAT      g_fSplashSndDuration = 0.0f;
@@ -2403,8 +2405,9 @@ LTBOOL CInterfaceMgr::OnMessage(uint8 messageID, ILTMessage_Read *pMsg)
 					g_pTransmission->Show( szTransmission );
 					g_pChatMsgs->AddMessage( szTransmission, kMsgTransmission );
 
-					// Play a sound...
-					g_pClientSoundMgr->PlayInterfaceSound("Interface\\Snd\\transmission.wav");
+					// Play a sound... RETAIL: the voice line, not the
+					// transmission sound (CShell.dll 0x1006871b)
+					g_pClientSoundMgr->PlayInterfaceSound("voice\\10343.wav");
 				}
 				break;
 				

@@ -801,16 +801,17 @@ bool GameBase::ReadProp( ObjectCreateStruct* pStruct )
 				return false;
 		}
 		break;
-		case eGameTypeDoomsDay:
-		{
-			if( !pStruct->m_cProperties.GetPropBool( "DoomsDay", true ))
-				return false;
-		}
-		break;
-		// RETAIL: Object 0x100d8856
+		// RETAIL: Demolition's case before DoomsDay's (the jump table's
+		// order; Object.lto 0x100d8856)
 		case eGameTypeDemolition:
 		{
 			if( !pStruct->m_cProperties.GetPropBool( "Demolition", true ))
+				return false;
+		}
+		break;
+		case eGameTypeDoomsDay:
+		{
+			if( !pStruct->m_cProperties.GetPropBool( "DoomsDay", true ))
 				return false;
 		}
 		break;

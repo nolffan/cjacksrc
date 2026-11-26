@@ -1396,7 +1396,9 @@ void CClientMgr::UpdateAllSounds()
 
 static void ClientStringWhine(const char *pString, void *pUser)
 {
-    con_WhitePrintf("Unfreed string: %s", pString);
+    // RETAIL: only at debug level 1 and up, through dsi_PrintToConsole
+    // (Lithtech.exe 0x40d8b0), as _ServerStringWhine
+    DEBUG_PRINT(1, ("Unfreed string: %s", pString));
 }
 
 

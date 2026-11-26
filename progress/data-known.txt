@@ -1898,7 +1898,6 @@ CShell.dll	ours	CSCKKUJNVVP
 CShell.dll	ours	Interface\\DemoEndSplash1.pcx
 CShell.dll	ours	Interface\\DemoEndSplash2.pcx
 CShell.dll	ours	Interface\\DemoEndSplash3.pcx
-CShell.dll	ours	Playing Ani(%s)
 CShell.dll	ours	SNOWMOBILE VERBOSE INFO:
 CShell.dll	ours	contractjack
 CShell.dll	retail	\n[CameraPoint]\n
@@ -1973,7 +1972,6 @@ CShell.dll	retail	MuzzleLight
 CShell.dll	retail	ObjAddSound
 CShell.dll	retail	ObjCompleteSound
 CShell.dll	retail	ObjRemoveSound
-CShell.dll	retail	Playing Ani( %s )
 CShell.dll	retail	Properties
 CShell.dll	retail	QuickSave
 CShell.dll	retail	Right_arml
@@ -2018,12 +2016,10 @@ CShell.dll	retail	import USER32.dll SendMessageA
 CShell.dll	retail	import USER32.dll SetWindowTextA
 CShell.dll	retail	import USER32.dll UpdateWindow
 CShell.dll	retail	import WS2_32.dll #15
-CShell.dll	retail	voice\\10343.wav
 CShell.dll	retail	window
 CShell.dll	retail	worlds\\retailsingleplayer\\m02s01
 CShell.dll	retail	worlds\\retailsingleplayer\\m04s01
 ClientFx.fxd	retail	0,LeftHand,RightHand,LeftFoot,RightFoot,Head,Tail,u1,u2,u3,u4,u5,u6,u7,u8,u9,u10
-ClientFx.fxd	retail	0,No,Yes,LowViolenceOnly
 ClientFx.fxd	retail	2nd Node
 ClientFx.fxd	retail	ParentRotate
 ClientFx.fxd	retail	PolyFan
@@ -2045,7 +2041,6 @@ GameSpy.dll	ours	.\\GameSpySDK\\qr2\\qr2regkeys.c
 GameSpy.dll	ours	.\\GameSpySDK\\serverbrowsing\\sb_server.c
 GameSpy.dll	ours	.\\GameSpySDK\\serverbrowsing\\sb_serverbrowsing.c
 GameSpy.dll	ours	.\\GameSpySDK\\serverbrowsing\\sb_serverlist.c
-GameSpy.dll	ours	.\\Ping.cpp
 GameSpy.dll	ours	Duplicate update request error
 GameSpy.dll	ours	Query Error: 
 GameSpy.dll	ours	array->elemsize
@@ -2086,12 +2081,9 @@ GameSpy.dll	retail	C:\\proj\\to2\\source\\Game\\Libs\\GameSpy\\GameSpySDK\\ghttp
 GameSpy.dll	retail	C:\\proj\\to2\\source\\Game\\Libs\\GameSpy\\GameSpySDK\\hashtable.c
 GameSpy.dll	retail	C:\\proj\\to2\\source\\Game\\Libs\\GameSpy\\GameSpySDK\\pt\\ptMain.c
 GameSpy.dll	retail	C:\\proj\\to2\\source\\Game\\Libs\\GameSpy\\GameSpySDK\\serverbrowsing\\sb_serverlist.c
-GameSpy.dll	retail	C:\\proj\\to2\\source\\Game\\Libs\\GameSpy\\Ping.cpp
 GameSpy.dll	retail	final\\\\queryid\\1.1
 GameSpy.dll	retail	node->client->localid != localid
 Object.lto	ours	.?AVCChassisPlugin@@
-Object.lto	ours	.\\Attachments.cpp
-Object.lto	ours	WeaponItem Gravity 0;AmmoAmount %d;WeaponType %s;AmmoType %s;MPRespawn 0
 Object.lto	retail	\nPATH:\n
 Object.lto	retail	.?AVChassisPlugin@@
 Object.lto	retail	AI_Dog
@@ -2101,7 +2093,6 @@ Object.lto	retail	An assert has occurred:\n\n%s\nRetry will step into the debugg
 Object.lto	retail	Assert
 Object.lto	retail	BandwidthServer
 Object.lto	retail	BandwidthServerCustom
-Object.lto	retail	C:\\proj\\to2\\source\\Game\\ObjectDLL\\Attachments.cpp
 Object.lto	retail	CDKey
 Object.lto	retail	CPlayerObj::BuildCameraList()
 Object.lto	retail	CampaignName
@@ -2136,7 +2127,6 @@ Object.lto	retail	UnrecognizedInstruction
 Object.lto	retail	UsePassword
 Object.lto	retail	UseSkills
 Object.lto	retail	VehicleBlinkTime
-Object.lto	retail	WeaponItem Gravity 0;MoveToFloor 0;AmmoAmount %d;WeaponType %s;AmmoType %s;MPRespawn 0, DMTouchPickup 0
 Object.lto	retail	WeaponRestrictions
 Object.lto	retail	WeaponsStay
 Object.lto	retail	assert
