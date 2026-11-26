@@ -601,14 +601,16 @@ void CScreenHostMission::NewCampaign(const std::string& campaignName)
 					bAdd = true;
 				}
 				break;
-			case eGameTypeDoomsDay:
-				if (strnicmp(szWorldTitle,"DD_",3) == 0)
+			// RETAIL: Demolition's case before Doomsday's (the jump
+			// table's order)
+			case eGameTypeDemolition:
+				if (strnicmp(szWorldTitle,"DE_",3) == 0)
 				{
 					bAdd = true;
 				}
 				break;
-			case eGameTypeDemolition:
-				if (strnicmp(szWorldTitle,"DE_",3) == 0)
+			case eGameTypeDoomsDay:
+				if (strnicmp(szWorldTitle,"DD_",3) == 0)
 				{
 					bAdd = true;
 				}

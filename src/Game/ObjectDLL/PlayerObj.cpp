@@ -7432,7 +7432,9 @@ void CPlayerObj::TransferWeapons(Body *pBody, bool bRemove )
 			if( pAmmo && !pAmmo->bServerRestricted && pWeaponStruct && !pWeaponStruct->bServerRestricted &&
 				pWeaponStruct->szHHModel[0] )
 			{
-				sprintf( szSpawn, "WeaponItem Gravity 0;MoveToFloor 0;AmmoAmount %d;WeaponType %s;AmmoType %s;MPRespawn 0",
+				// RETAIL: also DMTouchPickup 0 (Object.lto 0x101c4560,
+				// CPlayerObj::TransferWeapons 0x10109890)
+				sprintf( szSpawn, "WeaponItem Gravity 0;MoveToFloor 0;AmmoAmount %d;WeaponType %s;AmmoType %s;MPRespawn 0, DMTouchPickup 0",
 					pWeapon->GetAmmoInClip( ), pWeaponStruct->szName, pAmmo->szName );
 
 				LTVector vPos;

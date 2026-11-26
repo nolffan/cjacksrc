@@ -3050,7 +3050,7 @@ void CCharacterFX::UpdatePitch( )
 	// RETAIL: 0x10012842. The server sends the pitch, a byte, as the
 	// object's unguaranteed data.
 	uint32 nData;
-	if( g_pLTClient->GetObjectUnguaranteedData( m_hServerObject, &nData ) == LT_OK )
+	if( g_pLTBase->GetObjectUnguaranteedData( m_hServerObject, &nData ) == LT_OK )
 		HandlePitch(( uint8 )nData );
 
 	// Don't allow tracking when playing special damage fx anim or riding vehicle.

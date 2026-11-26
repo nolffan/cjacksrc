@@ -1744,7 +1744,8 @@ void CVehicleMgr::PlayVehicleAni(char* pAniName, LTBOOL bReset, LTBOOL bLoop)
 
 	if (g_vtVehicleInfoTrack.GetFloat() == SNOW_TRACK_ANIMATION)
 	{
-       g_pLTClient->CPrint("Playing Ani(%s)", pAniName);
+       // RETAIL: "Playing Ani( %s )" (CShell.dll 0x10139ac8)
+       g_pLTClient->CPrint("Playing Ani( %s )", pAniName);
 	}
 
 	if (bReset)

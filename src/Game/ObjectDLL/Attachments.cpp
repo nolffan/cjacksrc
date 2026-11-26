@@ -434,6 +434,8 @@ void CAttachments::CreateAttachment(CAttachmentPosition *pAttachmentPosition)
 
 	if ( -1 == nAttachmentID )
 	{
+        // RETAIL: __FILE__ is the path Monolith built from (Object.lto 0x101b73a8)
+#line 437 "C:\\proj\\to2\\source\\Game\\ObjectDLL\\Attachments.cpp"
         g_pLTServer->CPrint("Unmatched attable name %s (Line %d of %s)", szAttachmentName, __LINE__, __FILE__);
 		return;
 	}
@@ -1875,7 +1877,9 @@ void CAttachmentWeapon::CreateSpawnString(char* szSpawn)
 		// [KLS 7/15/02] - Pick a random value between 1 and clip-size for the
 		// ammo...
 		int nAmmoCount = GetRandom(1, pWeapon->nShotsPerClip);
-		sprintf(szSpawn, "WeaponItem Gravity 0;AmmoAmount %d;WeaponType %s;AmmoType %s;MPRespawn 0",
+		// RETAIL: the weapon item does not move to the floor (Object.lto
+		// 0x101b7020, CAttachmentWeapon::CreateSpawnString 0x1008e200)
+		sprintf(szSpawn, "WeaponItem Gravity 0;MoveToFloor 0;AmmoAmount %d;WeaponType %s;AmmoType %s;MPRespawn 0",
 			nAmmoCount, pWeapon->szName, pAmmo->szName);
 	}
 	else

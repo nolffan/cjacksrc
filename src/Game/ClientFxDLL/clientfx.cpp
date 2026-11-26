@@ -890,7 +890,8 @@ void AddBaseProps(CFastList<FX_PROP> *pList)
 	fxProp.Combo( FXPROP_DETAILLEVEL, "0,All,High,Medium,Low,Medium+High,Low+Medium,Low+High");
 	pList->AddTail(fxProp);
 
-	fxProp.Combo( FXPROP_ISGORE, "0,No,Yes");
+	// RETAIL: a third choice, LowViolenceOnly (ClientFx.fxd 0x10028300)
+	fxProp.Combo( FXPROP_ISGORE, "0,No,Yes,LowViolenceOnly");
 	pList->AddTail(fxProp);
 }
 
