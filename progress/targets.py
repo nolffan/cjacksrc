@@ -300,7 +300,16 @@ TARGETS = [
          # .text$x: ButeMgr.obj's exception funclets (25 `mov eax,
          # <FuncInfo>; jmp ___CxxFrameHandler`) and unwind stubs, up to
          # the initializers
-         compiler_output=[(0x00415180, 0x004154c0)]),
+         compiler_output=[(0x00415180, 0x004154c0)],
+         own_symbols={
+             # ButeMgr's two list<>::clear, alike up to the node destructor
+             # they call: 0x40fe80 calls the string node's (0x40f4f0, a
+             # jmp to basic_string's destructor), 0x40ffc0 the pair node's
+             "?clear@?$list@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@std@@QAEXXZ":
+                 0x0040fe80,
+             "?clear@?$list@U?$pair@QBDVCReservedWord@CReservedWords@@@std@@V?$allocator@U?$pair@QBDVCReservedWord@CReservedWords@@@std@@@2@@std@@QAEXXZ":
+                 0x0040ffc0,
+         }),
     # ---- the game ------------------------------------------------------
     dict(label="CShell.dll", what="the game: client", kind="image",
          shipped=REFERENCE + "/CShell.dll", stem="CShell",
@@ -322,6 +331,23 @@ TARGETS = [
              # attribute strings: each at the shipped copy passing the same
              # strings (progress/CShell-layout-pins.csv)
              **_pins("CShell-layout-pins.csv"),
+             # two constructors alike up to their base constructor and
+             # vtable: each at the shipped copy whose vtable's RTTI names
+             # its class (CClientSoundMgr's calls CGameSoundMgr's,
+             # CClientTrackedNodeContext's calls CTrackedNodeContext's)
+             # CAttachButeMgr's attribute getters, alike up to their
+             # attribute strings (our link drops them): each at the shipped
+             # copy that passes the same string (Name .. Death)
+             "?GetAttachmentName@CAttachButeMgr@@QAEXHPADI@Z": 0x100029b0,
+             "?GetAttachmentType@CAttachButeMgr@@QAEHH@Z": 0x10002a10,
+             "?GetAttachmentProperties@CAttachButeMgr@@QAEXHPADI@Z": 0x10002a60,
+             "?GetAttachmentWeapon@CAttachButeMgr@@QAEHH@Z": 0x10002ac0,
+             "?GetAttachmentClass@CAttachButeMgr@@QAEXHPADI@Z": 0x10002b10,
+             "?GetAttachmentModel@CAttachButeMgr@@QAEXHPADI@Z": 0x10002b70,
+             "?GetAttachmentSkin@CAttachButeMgr@@QAEXHPADI@Z": 0x10002bd0,
+             "?GetAttachmentDeath@CAttachButeMgr@@QAEHH@Z": 0x10002c30,
+             "??0CClientSoundMgr@@QAE@XZ": 0x10021730,
+             "??0CClientTrackedNodeContext@@QAE@XZ": 0x10021bd0,
              # and its two forwarders to CButeMgr::GetInt, the same bytes,
              # in source order: HasValue (0x10071e10), GetBool, GetFloat
              # (0x10071e40), GetInt, GetString (0x10071e70)
@@ -421,6 +447,14 @@ TARGETS = [
          # neighbour of a similar size (each named here is the shipped
          # function at that address, read from the retail code):
          own_symbols={
+             # two GetDebugColor overrides, alike up to the colour: the
+             # shipped copy that two vtables name (AIInformationVolume's and
+             # a derived class's) returns Color::Blue, the copy that one
+             # vtable names (AISpatialRepresentation's) Color::Yellow
+             "?GetDebugColor@AISpatialRepresentation@@UAE?AUColor@DebugLine@@XZ":
+                 0x1007d320,
+             "?GetDebugColor@AIInformationVolume@@UAE?AUColor@DebugLine@@XZ":
+                 0x1007d3f0,
              # list<LTObjRef>'s copy constructor (0x10167ca0) catches,
              # _Tidy()s and rethrows: Weapons.obj's catch block, alike up to
              # its _Tidy with other containers' (the scorer had a vector's)

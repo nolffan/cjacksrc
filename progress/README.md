@@ -26,15 +26,15 @@ those functions make up.
 
 | Binary | | Byte-identical functions | Byte-identical code | | Unwritten | Unplaced |
 |---|---|--:|--:|---|--:|--:|
-| `Lithtech.exe` | the engine | 7,297 / 7,972 | 1,126,387 / 1,163,487 bytes | `███████████████████░` 96.8% | 0 | 38 |
-| `server.dll` | the engine's server | 2,902 / 3,136 | 392,698 / 403,695 bytes | `███████████████████░` 97.2% | 0 | 10 |
-| `SndDrv.dll` | the sound driver | 251 / 264 | 28,521 / 28,605 bytes | `███████████████████░` 99.7% | 0 | 0 |
-| `GameSpy.dll` | the GameSpy services | 176 / 191 | 19,322 / 20,268 bytes | `███████████████████░` 95.3% | 0 | 0 |
-| `ContractJack.exe` | the launcher | 328 / 344 | 40,582 / 40,763 bytes | `███████████████████░` 99.5% | 0 | 0 |
-| `ContractJackServer.exe` | the dedicated server | 627 / 669 | 75,174 / 75,852 bytes | `███████████████████░` 99.1% | 0 | 0 |
-| `CShell.dll` | the game: client | 6,329 / 6,658 | 1,092,275 / 1,155,989 bytes | `██████████████████░░` 94.4% | 0 | 0 |
-| `Object.lto` | the game: server objects | 9,507 / 9,876 | 1,590,396 / 1,638,452 bytes | `███████████████████░` 97.0% | 0 | 0 |
-| `ClientFx.fxd` | the game: client effects | 443 / 455 | 104,672 / 104,763 bytes | `███████████████████░` 99.9% | 0 | 0 |
+| `Lithtech.exe` | the engine | 7,232 / 7,970 | 1,118,808 / 1,163,880 bytes | `███████████████████░` 96.1% | 26 | 18 |
+| `server.dll` | the engine's server | 2,891 / 3,136 | 391,409 / 403,695 bytes | `███████████████████░` 96.9% | 2 | 5 |
+| `SndDrv.dll` | the sound driver | 252 / 264 | 28,532 / 28,605 bytes | `███████████████████░` 99.7% | 0 | 0 |
+| `GameSpy.dll` | the GameSpy services | 175 / 191 | 19,231 / 20,268 bytes | `██████████████████░░` 94.8% | 0 | 0 |
+| `ContractJack.exe` | the launcher | 315 / 344 | 39,814 / 40,763 bytes | `███████████████████░` 97.6% | 8 | 0 |
+| `ContractJackServer.exe` | the dedicated server | 623 / 671 | 75,037 / 75,872 bytes | `███████████████████░` 98.8% | 1 | 0 |
+| `CShell.dll` | the game: client | 6,243 / 6,658 | 1,085,868 / 1,155,970 bytes | `██████████████████░░` 93.9% | 21 | 0 |
+| `Object.lto` | the game: server objects | 9,425 / 9,877 | 1,584,409 / 1,638,456 bytes | `███████████████████░` 96.7% | 13 | 0 |
+| `ClientFx.fxd` | the game: client effects | 438 / 455 | 104,510 / 104,763 bytes | `███████████████████░` 99.7% | 1 | 0 |
 | `ltmsg.dll` | the engine's messages, not in the total | 5 / 5 resources | 2,054 / 2,054 bytes | `████████████████████` 100.0% | 0 | -- |
 | `CRes.dll` | the game's client resources, not in the total | 457 / 457 resources | 330,555 / 330,555 bytes | `████████████████████` 100.0% | 0 | -- |
 | `SRes.dll` | the game's server resources, not in the total | no resources | -- | -- | -- | -- |
@@ -42,7 +42,7 @@ those functions make up.
 | `server.dll:rsrc` | the engine's server's resources, not in the total | 2 / 2 resources | 760 / 760 bytes | `████████████████████` 100.0% | 0 | -- |
 | `ContractJack.exe:rsrc` | the launcher's resources, not in the total | 101 / 101 resources | 4,917,154 / 4,917,154 bytes | `████████████████████` 100.0% | 0 | -- |
 | `ContractJackServer.exe:rsrc` | the dedicated server's resources, not in the total | 18 / 18 resources | 937,508 / 937,508 bytes | `████████████████████` 100.0% | 0 | -- |
-| **All** | | **27,860 / 29,565** | **4,470,027 / 4,631,874 bytes** | `███████████████████░` **96.5%** | **0** | **48** |
+| **All** | | **27,594 / 29,566** | **4,447,618 / 4,632,272 bytes** | `███████████████████░` **96.0%** | **72** | **23** |
 <!-- progress:end -->
 
 Every function in that table is recorded in `identical.txt`, and `make
