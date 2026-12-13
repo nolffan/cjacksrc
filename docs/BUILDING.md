@@ -144,9 +144,13 @@ Every game directory is packaged twice by `build/package.sh`:
   `mac-install.command` (`build/mkinstall.py`). They check every file they
   write against its SHA-256, so the result is the private archive's
   directory, byte for byte. Its `SHA256SUMS` lists every file of the
-  archive and every file the scripts write (but `autoexec.cfg` and
-  `Profiles/Default.prf`, which the game rewrites): `sha256sum -c
-  SHA256SUMS` checks an install. The one to give to other people.
+  archive (our files only): `sha256sum -c SHA256SUMS` passes right after
+  unpacking. Its `RETAIL.sha256` lists the retail files that the scripts
+  copy, as their `--prepare` leaves them (but `autoexec.cfg` and
+  `Profiles/Default.prf`, which the game rewrites): their `--verify`, or
+  `sha256sum -c RETAIL.sha256`, checks them. The one to give to other
+  people. `docs/INSTALL.md` is the guide for players, with the manual
+  install from an installed game.
 
 `LICENSE_NOTES.md` says what each holds and under whose terms.
 
@@ -158,9 +162,10 @@ byte the game needs is on the discs (the cabinets lie at other offsets on
 the USA discs). `build/mkinstall.py` writes the scripts' list from it and
 from `build/retail-ranges.txt` alone: it needs no disc image and no retail
 game. A script then needs no InstallShield or ISO 9660 code, only an
-inflater: it recognises each image by its size and SHA-256, and writes
-each of our files from its retail file, with the retail game DLLs inside
-the archives as zeros. On Linux `python3`'s zlib inflates (bash and
+inflater: it recognises each image by its size and SHA-256, and copies
+each retail file as it is. Then it does what its `--prepare` does: it
+reads the directory of each `.rez` archive and writes zeros over the
+retail game DLLs in it, found by name. On Linux `python3`'s zlib inflates (bash and
 coreutils do the rest); on Windows, PowerShell 5.1's .NET
 `DeflateStream`; on a Mac, Perl's `Compress::Raw::Zlib`. An image is a
 plain `.iso`, a raw `.bin` (or its `.cue`) or a `.zip` of one, converted to
@@ -169,9 +174,15 @@ a temporary `.iso` first.
 `build/retail-ranges.txt` is metadata of the retail game, and no game data:
 where the retail game DLLs are in the archives, and the SHA-256 of each
 such archive after they are zeroed. `make retail-ranges` writes it again
-from the retail game. A build with the retail game checks it in step 1,
-and `build/mkinstall.py` checks each file of a game directory built with
-the retail game against what the scripts write.
+from the retail game. A build with the retail game checks it in step 1.
+The scripts do not use its ranges: `build/mkinstall.py` uses it as a
+check. The entries that the directory of each archive gives must be at
+these ranges, the retail archive in `out/retail/`, zeroed by its
+directory, must give the SHA-256 of the list, and each file of a game
+directory built with the retail game must be what the scripts write and
+`--prepare` leaves. `build/mkinstall.py` also compares the table of
+retail files in `docs/INSTALL.md` with its data, and stops if they are
+different (`--write-doc` writes the table again).
 
 `CJACKSRC_ARCHIVES` says which archives to write (default `private
 public`): `make CJACKSRC_ARCHIVES=public` (or any variant target) writes

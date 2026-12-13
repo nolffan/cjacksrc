@@ -47,9 +47,13 @@ OPEN_RUNTIME = [
 # mac-install.command, with the list build/mkinstall.py writes from
 # build/retail-files.txt (the discs, and where each file is on them). The
 # 1.1 update's data ships with the release (cjacksrc.rez), so they ask for
-# the discs alone. INSTALL_TAG is the word in the scripts' data markers
-# (__CJACK_INSTALL_DATA__, #__CJACK_PS__, CJACKINSTALL); INSTALL_BAT_HEADER
-# is the .bat's header.
+# the discs alone. Each script also has the modes --prepare and --verify
+# (docs/INSTALL.md, "Manual install"). The scripts copy no text of the
+# discs, thus RETAIL.sha256 is the same for each edition. INSTALL_TAG is the
+# word in the scripts' data markers (__CJACK_INSTALL_DATA__, #__CJACK_PS__,
+# CJACKINSTALL); INSTALL_BAT_HEADER is the .bat's header. The .bat gives
+# the mode to the PowerShell in CJACKSRC_MODE, not as an argument:
+# `powershell -File` reads `--prepare` as the name of a parameter.
 INSTALL_TAG = "CJACK"
 INSTALL_BAT_HEADER = r"""@echo off
 rem windows-install.bat -- install the game data from your Contract J.A.C.K. discs.
@@ -61,15 +65,30 @@ rem   .iso, redump's .bin (or its .cue), or redump's .zip download; a .bin or
 rem   .zip is first converted to a temporary .iso in this folder (about
 rem   0.7 GB a disc, removed at the end).
 rem
-rem It checks each file's SHA-256, copies the game's data out of them into
-rem this folder and checks every file it writes. Nothing is installed or run
-rem from them, and nothing else is changed.
+rem   windows-install.bat --prepare   prepares the retail files that you
+rem                                   copied here yourself: zeros over the
+rem                                   retail game DLLs in the .rez archives
+rem   windows-install.bat --verify    checks the retail files here against
+rem                                   RETAIL.sha256
+rem
+rem It checks each image's SHA-256, copies the game's data out of them into
+rem this folder and checks every file it writes. Then it does what
+rem --prepare and --verify do. Nothing is installed or run from them, and
+rem nothing else is changed.
 setlocal
 set "CJACKSRC_SELF=%~f0"
 set "CJACKSRC_PS1=%TEMP%\cjack-install-%RANDOM%%RANDOM%.ps1"
+set "CJACKSRC_MODE=install"
+if /i "%~1"=="--prepare" set "CJACKSRC_MODE=prepare"
+if /i "%~1"=="--verify" set "CJACKSRC_MODE=verify"
 powershell -NoProfile -ExecutionPolicy Bypass -Command "$t=[IO.File]::ReadAllText($env:CJACKSRC_SELF); $m='#'+'__CJACK_PS__'; $a=$t.IndexOf($m); $b=$t.IndexOf($m,$a+1); [IO.File]::WriteAllText($env:CJACKSRC_PS1,$t.Substring($a,$b-$a))"
 if errorlevel 1 goto failed
+if not "%CJACKSRC_MODE%"=="install" goto mode
 powershell -NoProfile -ExecutionPolicy Bypass -File "%CJACKSRC_PS1%" "%~f0" %*
+goto ran
+:mode
+powershell -NoProfile -ExecutionPolicy Bypass -File "%CJACKSRC_PS1%" "%~f0"
+:ran
 set "CJACKSRC_RC=%errorlevel%"
 del "%CJACKSRC_PS1%" 2>nul
 pause

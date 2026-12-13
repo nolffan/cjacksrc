@@ -94,6 +94,8 @@ tar -C "$REPO" -cf - --exclude='__pycache__' --exclude=.git build | tar -C "$TRE
 # the 1.1 update's data, which lithrez packs (step 1b), and the launcher's
 # and the server's art (build/appres.py)
 [ -L "$TREE/assets" ] || ln -s ../../assets "$TREE/assets"
+# docs/INSTALL.md, whose table of retail files build/mkinstall.py checks
+[ -L "$TREE/docs" ] || ln -s ../../docs "$TREE/docs"
 # the retail game: the checkout's (build/retail.sh)
 source "$REPO/build/retail.sh"
 CJACKSRC_RETAIL="$(retail_root)"

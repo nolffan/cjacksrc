@@ -2,9 +2,12 @@
 # mac-install.command -- install the game data from your Contract J.A.C.K.
 # discs, on a Mac (to play the game with CrossOver, or another Wine).
 #
-#   Double-click it in Finder with the disc images and the update in this
-#   folder (or the one above it), or in Terminal:
-#   ./mac-install.command <disc image> <disc image> <update>
+#   Double-click it in Finder with the disc images in this folder (or the
+#   one above it), or in Terminal:
+#   ./mac-install.command <disc image> <disc image>
+#   ./mac-install.command --prepare   (prepares the retail files that you
+#                                      copied here yourself)
+#   ./mac-install.command --verify    (checks the retail files here)
 #
 # The images are the two discs of Contract J.A.C.K. -- the European or the
 # USA release -- in either order, each as any of
@@ -13,32 +16,40 @@
 #   .bin   redump's raw image (2352-byte sectors), or its .cue
 #   .zip   a zip of a redump image (the .cue and .bin)
 #
-# and <update> is the English 1.1 update, contractjack_update_en_10_11.exe,
-# as it was published (read, not run).
+# (The data of the free English 1.1 update comes with the release:
+# cjacksrc.rez, assets/README.md.)
 #
 # What linux-install.sh does: a .bin, .cue or .zip is first converted to a
 # temporary .iso in this folder (about 0.6 GB a disc, removed at the end).
-# Then it checks each file's SHA-256, copies the game's data out of them
-# into this folder -- the .rez archives (with the retail game DLLs inside
-# them zeroed: the game DLLs here are built from source), the movies, the
-# shipped settings, and Bink and the Microsoft runtime where this build
-# uses them -- and checks every file it writes. Nothing is installed or run
-# from the discs or the update, and nothing else is changed. It can be run
-# again: a file already in place is checked and kept.
+# Then it checks each image's SHA-256, copies the game's data out of them
+# into this folder -- the .rez archives, the movies, the shipped settings,
+# and Bink and the Microsoft runtime where this build uses them -- and
+# checks every file it writes. Then it does what --prepare and --verify do.
+# Nothing is installed or run from the discs, and nothing else is changed.
+# It can be run again: a file already in place is checked and kept.
+#
+# --prepare: in the retail .rez archives here, write zeros over the retail
+# game DLLs (the game DLLs here are built from source). It reads the
+# directory of each archive and finds the DLLs by name, thus it works on
+# the archives of any edition. It also makes the settings (autoexec.cfg,
+# Profiles/Default.prf) from the shipped ones, if they are not there. A
+# prepared file stays as it is.
+#
+# --verify: check each retail file here against RETAIL.sha256, and show
+# each file as OK, MISSING or DIFFERENT. The exit status is 0 only if each
+# file is OK. It needs no disc image.
 #
 # The game's setup stores its files compressed, in InstallShield cabinets
-# that span both discs, and the update packs its own into a Microsoft
-# cabinet. This needs only the Perl every Mac has (/usr/bin/perl, with its
-# own modules: Compress::Raw::Zlib inflates). The list of files, after this
-# script's __END__, says for each one which bytes of which image it is made
-# of (build/mkinstall.py).
+# that span both discs. This needs only the Perl every Mac has
+# (/usr/bin/perl, with its own modules: Compress::Raw::Zlib inflates). The
+# list of files, after this script's __END__, says for each one which bytes
+# of which image it is made of (build/mkinstall.py).
 use strict;
 use warnings;
 use Cwd qw(abs_path);
 use File::Basename qw(basename dirname);
 use File::Path qw(make_path);
 use Digest::SHA;
-use MIME::Base64 qw(decode_base64);
 use Compress::Raw::Zlib;
 
 $| = 1;
@@ -68,9 +79,183 @@ my @data;
         $l =~ s/\r?\n\z//;
         push @data, $l if $l ne '';
     }
-    @data && $data[0] =~ /^\w+INSTALL 2\z/
+    @data && $data[0] =~ /^\w+INSTALL 3\z/
         or fail('the file list is not one this script reads');
 }
+
+my $MODE = 'install';
+if (@ARGV && $ARGV[0] =~ /^-/) {
+    my $o = shift @ARGV;
+    if ($o eq '--prepare') { $MODE = 'prepare'; }
+    elsif ($o eq '--verify') { $MODE = 'verify'; }
+    else { print STDERR "$ME: $o: not an option (--prepare, --verify, or the disc images)\n"; exit 2; }
+    if (@ARGV) { print STDERR "$ME: $o takes no arguments\n"; exit 2; }
+}
+
+# A REZ archive's resources, from its own directory: {lower-case name =>
+# [name, offset, size]}, or a message. The header is 127 bytes of text,
+# then the version (1), and the position and the size of the root
+# directory. A directory is a list of entries: a directory (type 1, its
+# position, size and time, its name) or a resource (type 0, its position,
+# size, time, ID, type, number of keys, its name, its comment, its keys).
+# The extension of a resource's name is its type, reversed ("LLD": .dll).
+sub rez_entries {
+    my ($fh) = @_;
+    my $end = -s $fh;
+    sysseek($fh, 0, 0);
+    my $head = '';
+    (sysread($fh, $head, 139) // 0) == 139 && index(substr($head, 0, 127), 'RezMgr') >= 0
+        or return 'not a REZ archive';
+    my ($version, $root, $rsize) = unpack('V3', substr($head, 127, 12));
+    $version == 1 or return "REZ version $version, not 1";
+    my (%out, %seen);
+    my @todo = ([$root, $rsize, '']);
+    while (my $d = pop @todo) {
+        my ($pos, $size, $prefix) = @$d;
+        next if $size == 0;            # an empty directory (Game.rez has some)
+        return 'a damaged directory' if $pos + $size > $end || $seen{"$pos:$size"}++;
+        sysseek($fh, $pos, 0);
+        my $data = '';
+        (sysread($fh, $data, $size) // -1) == $size or return 'a damaged directory';
+        my $off = 0;
+        while ($off < $size) {
+            return 'a damaged directory' if $off + 4 > $size;
+            my $kind = unpack('V', substr($data, $off, 4));
+            my ($z, $name);
+            if ($kind == 1) {
+                return 'a damaged directory' if $off + 16 > $size;
+                my ($dpos, $dsize) = unpack('V2', substr($data, $off + 4, 8));
+                $z = index($data, "\0", $off + 16);
+                return 'a damaged directory' if $z < 0;
+                push @todo, [$dpos, $dsize, $prefix . substr($data, $off + 16, $z - $off - 16) . '/'];
+                $off = $z + 1;
+            } elsif ($kind == 0) {
+                return 'a damaged directory' if $off + 28 > $size;
+                my ($rpos, $rlen, undef, undef, $rtype, $nkeys) = unpack('V6', substr($data, $off + 4, 24));
+                $z = index($data, "\0", $off + 28);
+                return 'a damaged directory' if $z < 0;
+                $name = substr($data, $off + 28, $z - $off - 28);
+                $z = index($data, "\0", $z + 1);          # the comment
+                return 'a damaged directory' if $z < 0;
+                $off = $z + 1 + 4 * $nkeys;
+                (my $ext = lc reverse pack('V', $rtype)) =~ s/^\0+//;
+                my $full = $prefix . $name . (length $ext ? ".$ext" : '');
+                return "$full goes past the end" if $rpos + $rlen > $end;
+                $out{lc $full} = [$full, $rpos, $rlen];
+            } else {
+                return 'a damaged directory';
+            }
+        }
+    }
+    return \%out;
+}
+
+# Are the n bytes at pos all zeros?
+sub zeros {
+    my ($fh, $pos, $n) = @_;
+    sysseek($fh, $pos, 0);
+    while ($n > 0) {
+        my $got = sysread($fh, my $b, $n < $CHUNK ? $n : $CHUNK);
+        return 1 unless $got;
+        return 0 if $b =~ /[^\0]/;
+        $n -= $got;
+    }
+    return 1;
+}
+
+sub copy_file {
+    my ($from, $to) = @_;
+    open my $in, '<:raw', $from or fail("$from: cannot read it");
+    open my $out, '>:raw', $to or fail("$to: cannot write it");
+    while (1) {
+        my $n = sysread($in, my $b, $CHUNK);
+        defined $n or fail("$from: a read error");
+        last if $n == 0;
+        print $out $b or fail("$to: cannot write it (is the disk full?)");
+    }
+    close $in;
+    close $out or fail("$to: cannot write it (is the disk full?)");
+}
+
+# --prepare (the list's P and O lines): zeros over the named resources of
+# each archive, in a copy that then replaces it; the live settings from the
+# shipped ones.
+sub prepare {
+    my $bad = 0;
+    for (@data) {
+        my @p = split / /;
+        if ($p[0] eq 'P') {
+            my ($name, @names) = ($p[1], @p[4 .. $#p]);
+            my $path = "$HERE/$name";
+            if (!-f $path) { print "$name: not here (skipped)\n"; next; }
+            open my $fh, '<:raw', $path or fail("$path: cannot read it");
+            my $ents = rez_entries($fh);
+            if (!ref $ents) { print STDERR "$name: $ents\n"; $bad++; close $fh; next; }
+            my @lack = grep { !$ents->{lc $_} } @names;
+            if (@lack) {
+                print STDERR "$name: it has no ", join(', ', @lack), ": not an archive this script knows\n";
+                $bad++; close $fh; next;
+            }
+            my @todo = grep { !zeros($fh, $_->[1], $_->[2]) } map { $ents->{lc $_} } @names;
+            close $fh;
+            if (!@todo) { print "$name: prepared\n"; next; }
+            my $part = "$path.part";
+            copy_file($path, $part);
+            open my $out, '+<:raw', $part or fail("$part: cannot write it");
+            for my $t (@todo) {
+                my ($pos, $n) = @$t[1, 2];
+                sysseek($out, $pos, 0) or fail("$part: cannot seek");
+                while ($n > 0) {
+                    my $k = $n < $CHUNK ? $n : $CHUNK;
+                    (syswrite($out, "\0" x $k) // -1) == $k or fail("$part: cannot write it (is the disk full?)");
+                    $n -= $k;
+                }
+            }
+            close $out or fail("$part: cannot write it (is the disk full?)");
+            rename($part, $path) or fail("$path: cannot move it into place");
+            print "$name: zeroed ", join(', ', map { $_->[0] } @todo), "\n";
+        } elsif ($p[0] eq 'O') {
+            my ($live, $src) = ("$HERE/$p[1]", "$HERE/$p[2]");
+            next if -e $live || !-f $src;
+            make_path(dirname($live));
+            copy_file($src, "$live.part");
+            rename("$live.part", $live) or fail("$live: cannot move it into place");
+            print "$p[1]: made from $p[2]\n";
+        }
+    }
+    make_path("$HERE/Save");
+    return $bad == 0;
+}
+
+# --verify: RETAIL.sha256 lists the retail files.
+sub verify {
+    my ($ok, $miss, $diff) = (0, 0, 0);
+    open my $fh, '<', "$HERE/RETAIL.sha256"
+        or do { print STDERR "$ME: RETAIL.sha256 is not here\n"; return 0; };
+    my @rows;
+    while (my $l = <$fh>) {
+        $l =~ s/\r?\n\z//;
+        push @rows, [$1, $2] if $l =~ /^([0-9a-f]{64}) [ *](.+)\z/;
+    }
+    close $fh;
+    print "RETAIL.sha256:\n";
+    for my $r (@rows) {
+        my ($sum, $path) = @$r;
+        if (!-f "$HERE/$path") { print "  MISSING    $path\n"; $miss++; }
+        elsif (sha256_file("$HERE/$path") ne $sum) { print "  DIFFERENT  $path\n"; $diff++; }
+        else { print "  OK         $path\n"; $ok++; }
+    }
+    print "verify: $ok OK, $miss MISSING, $diff DIFFERENT\n";
+    if ($miss + $diff) {
+        print STDERR "Some retail files are not correct. docs/INSTALL.md (\"Manual install\") tells what to do.\n";
+        return 0;
+    }
+    print "verify: all the retail files are correct.\n";
+    return 1;
+}
+
+exit(prepare() ? 0 : 1) if $MODE eq 'prepare';
+exit(verify() ? 0 : 1) if $MODE eq 'verify';
 
 # The images: their sizes and checksums, and the sets the game installs
 # from (a name, then its images).
@@ -383,8 +568,11 @@ sub ok {   # ok(path, size, sha): is the file there, and right?
 }
 my ($written, $kept, $skip) = (0, 0, 1);
 my ($out, $name, $dest, $part, $size, $sha, $src, $sbuf);
-# take n bytes of the retail file, writing them out unless zeros or ours
-# are written in their place
+# an archive that --prepare prepared already (P: its SHA-256 then) is in
+# place too
+my %prepared;
+for (@data) { $prepared{$1} = [$2, $3] if /^P (\S+) (\d+) (\S+)/; }
+# take n bytes of the retail file, and write them out
 sub consume {
     my ($n, $write) = @_;
     while ($n > 0) {
@@ -403,10 +591,10 @@ for (@data) {
     my $tag = $p[0];
     if ($tag eq 'F') {
         ($name, $size, $sha) = @p[1 .. 3];
-        my ($flag, $v) = @p[4, 5];
+        my $v = $p[5];
         $dest = "$HERE/$name";
         $part = "$dest.part";
-        $skip = ($flag eq 'once' && -e $dest) || ok($dest, $size, $sha);
+        $skip = ok($dest, $size, $sha) || ($prepared{$name} && ok($dest, @{$prepared{$name}}));
         if ($skip) { $kept++; next; }
         print "$name\n";
         $ways{$v} or fail("$name: none of the images found has it");
@@ -415,22 +603,10 @@ for (@data) {
         my ($kind, $ranges) = @{$ways{$v}};
         $src = $kind eq 'copy' ? ranges_reader($ranges) : inflate_reader($ranges);
         $sbuf = '';
-    } elsif ($skip || $tag !~ /^[CZLE]\z/) {
+    } elsif ($skip || $tag !~ /^[CE]\z/) {
         next;
     } elsif ($tag eq 'C') {
         consume($p[1], 1);
-    } elsif ($tag eq 'Z') {
-        consume($p[1], 0);
-        my $left = $p[1];
-        while ($left > 0) {
-            my $n = $left < $CHUNK ? $left : $CHUNK;
-            print $out "\0" x $n or fail("$part: cannot write it (is the disk full?)");
-            $left -= $n;
-        }
-    } elsif ($tag eq 'L') {
-        my $b = decode_base64($p[1]);
-        consume(length $b, 0);
-        print $out $b or fail("$part: cannot write it (is the disk full?)");
     } elsif ($tag eq 'E') {
         close $out or fail("$part: cannot write it (is the disk full?)");
         if (!ok($part, $size, $sha)) {
@@ -442,8 +618,14 @@ for (@data) {
     }
 }
 close $_ for values %streams;
-make_path("$HERE/Save");
-print "\ndone: $written files written, $kept already in place.\n",
+cleanup();                    # the converted images: not needed now
+print "\ncopied: $written files written, $kept already in place.\n";
+# Then the same steps as the manual install: --prepare, then --verify.
+print "preparing ...\n";
+prepare() or fail('could not prepare the archives');
+print "verifying ...\n";
+verify() or fail('the retail files are not correct');
+print "\ndone.\n",
       "Play by running ContractJack.exe in CrossOver (or another Wine).\n";
 exit 0;
 __END__

@@ -19,8 +19,13 @@
 #                               and build/retail-ranges.txt: no disc image is
 #                               needed to make it): the one to give to other
 #                               people. Its SHA256SUMS lists every file of the
-#                               archive and every file the scripts write
-#                               (`sha256sum -c SHA256SUMS` checks an install).
+#                               archive (our files only), thus `sha256sum -c
+#                               SHA256SUMS` passes right after unpacking. Its
+#                               RETAIL.sha256 lists the retail files the
+#                               player provides, as the scripts' --prepare
+#                               leaves them; the scripts' --verify, or
+#                               `sha256sum -c RETAIL.sha256`, checks them
+#                               (docs/INSTALL.md).
 #
 # CJACKSRC_ARCHIVES (default "private public") says which to write; with
 # "public" alone (the CI build, .github/workflows/ci.yml) the private one is
@@ -102,12 +107,10 @@ tar -C "$PARENT" -h -cf "$PARENT/$STAGE/public.tar" "${EXCLUDE[@]}" \
     --anchored --no-wildcards --exclude-from="$PARENT/$STAGE/exclude.txt" \
     "${NAMES[@]}" \
     "$DIR" "$STAGE/cjackcmds.txt" "$STAGE/linux-install.sh" "$STAGE/windows-install.bat" \
-    "$STAGE/mac-install.command"
-# Last, SHA256SUMS: every file of the archive and every file the install
-# scripts write, but autoexec.cfg and Profiles/Default.prf, which the game
-# rewrites. `sha256sum -c SHA256SUMS` checks an install.
-python3 - "$PARENT/$STAGE/public.tar" "$PARENT/$STAGE/disc-sums.txt" \
-    > "$PARENT/$STAGE/SHA256SUMS" <<'PY'
+    "$STAGE/mac-install.command" "$STAGE/RETAIL.sha256"
+# Last, SHA256SUMS: every file of the archive (our files: none from the
+# discs). `sha256sum -c SHA256SUMS` in the unpacked directory checks them.
+python3 - "$PARENT/$STAGE/public.tar" > "$PARENT/$STAGE/SHA256SUMS" <<'PY'
 import hashlib, sys, tarfile
 lines = []
 with tarfile.open(sys.argv[1]) as t:
@@ -115,7 +118,6 @@ with tarfile.open(sys.argv[1]) as t:
         rel = m.name.split("/", 1)[1] if "/" in m.name else ""
         if m.isfile() and rel:
             lines.append(f"{hashlib.sha256(t.extractfile(m).read()).hexdigest()}  {rel}")
-lines += open(sys.argv[2]).read().splitlines()
 names = [l[66:] for l in lines]
 if len(set(n.lower() for n in names)) != len(names):
     sys.exit("package.sh: a file twice in SHA256SUMS")
