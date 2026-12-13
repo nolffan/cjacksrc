@@ -1918,7 +1918,12 @@ void CGameServerShell::HandlePlayerTaunt (HCLIENT hSender, ILTMessage_Read *pMsg
 		// So it shows up in GameSrv..
 		if(szString[0] && !(g_pLTServer->GetClientInfoFlags(hSender) & CIF_LOCAL))
 		{
+#ifdef CJACKSRC_MODERN
+			// MODERN.md EN-63 (CVE-2004-1500): text from players is not a format
+			g_pLTServer->CPrint("%s", szString);
+#else
 			g_pLTServer->CPrint(szString);
+#endif
 		}
 
 		uint32 clientID = g_pLTServer->GetClientID(hSender);
@@ -2107,7 +2112,12 @@ void CGameServerShell::HandlePlayerMessage (HCLIENT hSender, ILTMessage_Read *pM
 		char szMsg[256] = {0};
 		sprintf( szMsg, "%s: %s", pPlayer->GetNetUniqueName(), szString );
     
+#ifdef CJACKSRC_MODERN
+		// MODERN.md EN-63 (CVE-2004-1500): text from players is not a format
+		g_pLTServer->CPrint( "%s", szMsg );
+#else
 		g_pLTServer->CPrint( szMsg );
+#endif
 	}
 	uint32 clientID = g_pLTServer->GetClientID(hSender);
 
@@ -2152,7 +2162,12 @@ void CGameServerShell::HandlePlayerGhostMessage (HCLIENT hSender, ILTMessage_Rea
 		char szMsg[256] = {0};
 		sprintf( szMsg, "%s: %s", pPlayer->GetNetUniqueName(), szString );
         
+#ifdef CJACKSRC_MODERN
+		// MODERN.md EN-63 (CVE-2004-1500): text from players is not a format
+		g_pLTServer->CPrint( "%s", szMsg );
+#else
 		g_pLTServer->CPrint( szMsg );
+#endif
 	}
 	uint32 clientID = g_pLTServer->GetClientID(hSender);
 

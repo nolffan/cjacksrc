@@ -536,7 +536,12 @@ void ParseMsg(const CPacket_Read &cPacket, uint32 nFlags, uint32 nTravelDir, CBa
 	}
 
 	if(bPrint)
+#ifdef CJACKSRC_MODERN
+		// MODERN.md EN-63 (CVE-2004-1500): text from players is not a format
+		dsi_ConsolePrint("%s", aMsgBuff);
+#else
 		dsi_ConsolePrint(aMsgBuff);
+#endif
 }
 
 #else

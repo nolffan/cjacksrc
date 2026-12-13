@@ -729,6 +729,18 @@ test pad.
   is unchanged. nolf2src's M-E70 (src/Engine/runtime/render_a/src/sys/d3d/
   d3d_device.cpp `SetPresentationParams`, client/src/clientmgr.cpp
   `cm_ModernFrameLimit`).
+* **EN-63: player text is not a format (CVE-2004-1500).** Chat, taunts
+  and player names went into format strings on the server and the
+  clients (`RETAIL_BUGS.md`, "Player names and chat are used as format
+  strings"); a message or a name such as `%n%n%n` crashed them. Each call
+  now gives the text as an argument to `"%s"`: the game server's chat,
+  spectator chat and taunt handlers, `CLTServer::CPrint` and `si_BPrint`
+  in the engine, the engine's missing-class and packet-log messages, the
+  dedicated server's console, and the client's kill messages
+  (src/Game/ObjectDLL/GameServerShell.cpp, src/Engine/runtime/server/src/
+  serverde_impl.cpp, s_object.cpp, kernel/net/src/netmgr.cpp,
+  src/Game/ServerApp/ServerDlg.cpp, src/Game/ClientShellDLL/
+  InterfaceMgr.cpp).
 * **CL-40: Frame rate limit on the Display screen.** A "Frame rate limit"
   row under V Sync: 60, 120, 144, 240, None (`MaxFPS`, EN-40), 240 for a
   config without `MaxFPS`. A limit not on offer (one set by hand) shows as

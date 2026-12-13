@@ -394,6 +394,37 @@ clients, and can crash it. NOLF2's dedicated server has the same code.
 Fixed in the modern build: src/Game/ServerApp/
 ScmdConsoleDriver_ServerApp.cpp, MODERN.md APPS-3.
 
+### Player names and chat are used as format strings (CVE-2004-1500)
+
+Luigi Auriemma reported this in November 2004 for the LithTech engine
+games ("lithfs", BID 11610). Contract J.A.C.K. 1.1 is on the list. A
+player sends a chat message, or uses a name, with format specifiers in it
+(`%n%n%n`). The server uses the text as a format string and crashes. No
+patch was made for Contract J.A.C.K.
+
+The text goes through more than one format call:
+
+- Object.lto: CGameServerShell::HandlePlayerMessage,
+  HandlePlayerGhostMessage and HandlePlayerTaunt
+  (src/Game/ObjectDLL/GameServerShell.cpp) give the chat text to
+  `CPrint` as its format.
+- server.dll: CLTServer::CPrint and si_BPrint
+  (src/Engine/runtime/server/src/serverde_impl.cpp) format their
+  arguments, then give the result to `dsi_ConsolePrint` and `BPrint` as a
+  format again. Thus every `CPrint("%s ...", name)` of the game code is
+  also open to a name with specifiers in it. The dedicated server's
+  `dsi_PrintToConsole` formats the text a third time.
+- ContractJackServer.exe: CServerDlg::UpdateUI gives each line from the
+  engine to WriteConsoleString as its format (src/Game/ServerApp/
+  ServerDlg.cpp); the dedicated server crashes there too.
+- CShell.dll: CInterfaceMgr::OnMessage gives the kill messages, with the
+  players' names in them, to `CPrint` as their format
+  (src/Game/ClientShellDLL/InterfaceMgr.cpp). Thus a name with specifiers
+  in it also crashes the other players.
+
+Fixed in the modern build: each of these calls gives the text as an
+argument to `"%s"`, MODERN.md EN-63.
+
 ### The launcher calls the game "Contract J.A.C.K. 2"
 
 ContractJack.exe, string table (IDS_CANTFINDREZFILE, 25;

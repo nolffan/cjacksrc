@@ -2123,7 +2123,12 @@ LTBOOL CInterfaceMgr::OnMessage(uint8 messageID, ILTMessage_Read *pMsg)
 				else
 					FormatString(IDS_ITAGGEDHIM, szTmp,sizeof(szTmp), m_ClientInfo.GetPlayerName (nVictim));
 
+#ifdef CJACKSRC_MODERN
+                // MODERN.md EN-63 (CVE-2004-1500): text from players is not a format
+                g_pLTClient->CPrint("%s", szTmp);
+#else
                 g_pLTClient->CPrint(szTmp);
+#endif
 				g_pChatMsgs->AddMessage(szTmp);//,eType);
 			}
 			else
@@ -2148,7 +2153,12 @@ LTBOOL CInterfaceMgr::OnMessage(uint8 messageID, ILTMessage_Read *pMsg)
 						FormatString(IDS_HETAGGEDHIM, szTmp,sizeof(szTmp), m_ClientInfo.GetPlayerName (nScorer), m_ClientInfo.GetPlayerName (nVictim));
 				}
 
+#ifdef CJACKSRC_MODERN
+                // MODERN.md EN-63 (CVE-2004-1500): text from players is not a format
+                g_pLTClient->CPrint("%s", szTmp);
+#else
                 g_pLTClient->CPrint(szTmp);
+#endif
 				g_pChatMsgs->AddMessage(szTmp);
 			}
 

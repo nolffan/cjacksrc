@@ -979,7 +979,12 @@ void CServerDlg::UpdateUI()
 	pos = lstShellMsgs.GetHeadPosition( );
 	while( pos )
 	{
+#ifdef CJACKSRC_MODERN
+		// MODERN.md EN-63 (CVE-2004-1500): text from players is not a format
+		WriteConsoleString( "%s", (LPCTSTR)lstShellMsgs.GetNext( pos ));
+#else
 		WriteConsoleString( lstShellMsgs.GetNext( pos ));
+#endif
 	}
 
 	// Send data to dialog.
@@ -1240,7 +1245,12 @@ void CServerDlg::OnConsoleSend()
 	sprintf(sMsg, "<< %s >>  %s", sServer, sCmd);
 
 	// Update the UI with string.
+#ifdef CJACKSRC_MODERN
+	// MODERN.md EN-63 (CVE-2004-1500): text from players is not a format
+	WriteConsoleString("%s", sMsg);
+#else
 	WriteConsoleString(sMsg);
+#endif
 
 	// Clear out the string from the control.
 	SetDlgItemText(IDC_CONSOLE_COMMAND, "");

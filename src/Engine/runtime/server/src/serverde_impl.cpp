@@ -838,7 +838,12 @@ void CLTServer::CPrint(const char *pMsg, ...)
 	LTVSNPrintF( msg, knBufferSize, pMsg, marker );
 	va_end(marker);
 
+#ifdef CJACKSRC_MODERN
+	// MODERN.md EN-63 (CVE-2004-1500): text from players is not a format
+	dsi_ConsolePrint("%s", msg);
+#else
 	dsi_ConsolePrint(msg);
+#endif
 }
 
 uint32 CLTServer::GetPointContainers(const LTVector *pPoint, HOBJECT *pList, uint32 maxListSize)
@@ -2052,7 +2057,12 @@ void si_BPrint(const char *pMsg, ...)
 
 	va_end(marker);
 
+#ifdef CJACKSRC_MODERN
+	// MODERN.md EN-63 (CVE-2004-1500): text from players is not a format
+	BPrint("%s", msg);
+#else
 	BPrint(msg);
+#endif
 }
 
 

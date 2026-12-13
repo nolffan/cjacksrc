@@ -404,7 +404,12 @@ LTRESULT LoadObjects(ILTStream *pStream, const char *pWorldName, bool bAllObject
 			// the dll.
 			char szError[256];
 			LTSNPrintF( szError, sizeof(szError), "LoadObjects - Server is missing class %s", typeName );
+#ifdef CJACKSRC_MODERN
+            // MODERN.md EN-63 (CVE-2004-1500): text from players is not a format
+            dsi_ConsolePrint( "%s", szError );
+#else
             dsi_ConsolePrint( szError );
+#endif
 			ASSERT( !"LoadObjects - Server is missing class" );
         }
 
