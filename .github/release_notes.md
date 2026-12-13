@@ -18,9 +18,15 @@ Supported images (the redump dumps of the two discs; a plain `.iso`, a raw `.bin
 - Europe: `Contract J.A.C.K. (Europe) (Disc 1)`, redump ID 69798, and `Contract J.A.C.K. (Europe) (Disc 2)`, redump ID 69799
 - USA: `Contract J.A.C.K. (USA) (Disc 1)`, redump ID 12075, and `Contract J.A.C.K. (USA) (Disc 2)`, redump ID 12076
 
+The two discs must be from one release. The two releases give the same files.
+
+**No disc images?** You can copy the files from an installed game. Then run the installer with `--prepare` and then with `--verify`. [Manual install](https://github.com/{{REPO}}/blob/{{TAG}}/docs/INSTALL.md#manual-install) gives the list of files.
+
+**Checksums.** `SHA256SUMS` lists the files of the archive: `sha256sum -c SHA256SUMS` passes immediately after unpacking. `RETAIL.sha256` lists the files from your discs, after the installation. The installer's `--verify` checks them, or `sha256sum -c RETAIL.sha256` (`shasum -a 256 -c` on a Mac).
+
 ## Install
 
-**This is the whole game, not a patch.** For a first installation, unpack it into a new, empty directory and run the installer. **To upgrade, unpack it over your installed game** (the same build, legacy or modern): put the files of its directory into your game's directory, e.g. `tar xzf <archive> --strip-components=1 -C <game directory>`. Do not run the installer again: the files from your discs, your saved games and your settings stay. `sha256sum -c SHA256SUMS` in the game directory checks the install.
+**This is the whole game, not a patch.** For a first installation, unpack it into a new, empty directory and run the installer. **To upgrade, unpack it over your installed game** (the same build, legacy or modern): put the files of its directory into your game's directory, e.g. `tar xzf <archive> --strip-components=1 -C <game directory>`. Do not run the installer with your disc images again: the files from your discs, your saved games and your settings stay. Then run the installer with `--verify` (for example `./linux-install.sh --verify`) to check the files from your discs. [`INSTALL.md`](https://github.com/{{REPO}}/blob/{{TAG}}/docs/INSTALL.md) is the full guide.
 
 ### Windows
 

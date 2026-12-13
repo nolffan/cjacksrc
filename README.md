@@ -63,6 +63,8 @@ it (`assets/`). `docs/PLAN.md` has the history, package by package.
 
 ## Documentation
 
+- [`docs/INSTALL.md`](docs/INSTALL.md): install the public archive, and
+  play.
 - [`docs/MODERN.md`](docs/MODERN.md): the changes in the modern build.
 - [`docs/RETAIL_BUGS.md`](docs/RETAIL_BUGS.md): the bugs in the retail
   game, and their fixes in the modern build.
@@ -106,57 +108,83 @@ retail files, unchanged (`assets/README.md`): the free 1.1 update's data
 server are compiled with (`assets/art/`), so that a build without the
 discs makes the same binaries.
 
+### The archives
+
 Each build also makes two archives of its game directory
-(`build/package.sh`): `out/<name>-private.tar.gz`, with the retail game's
-data, for your own machines, and `out/<name>-public.tar.gz`, without
-the discs' data, to give to other people (it carries only the free 1.1
-update's, as `cjacksrc.rez`: `assets/README.md`). The public one
-carries scripts that copy the rest out of the player's own images of both
-discs (European or USA; a plain `.iso`, a raw `.bin`/`.cue` or a `.zip` of
-one), checking every file they write (`build/mkinstall.py`):
+(`build/package.sh`): `out/<name>-private.tar.gz`, with the data of the
+retail game, for your own computers, and `out/<name>-public.tar.gz`,
+without the data of the discs, to give to other people. The public
+archive contains only the data of the free 1.1 update (`cjacksrc.rez`:
+`assets/README.md`). [`docs/INSTALL.md`](docs/INSTALL.md) tells players
+how to install and play it.
+
+The public archive has an install script for each platform:
+`linux-install.sh` (bash and python3), `mac-install.command` (the Perl of
+macOS) and `windows-install.bat` (PowerShell 5.1). `build/mkinstall.py`
+writes them. It needs no disc image and no retail game:
+`build/retail-files.txt` gives where each file is on the discs. Each
+script has three modes:
+
+- With no option, it does the full installation from the images of the
+  two discs (European or USA; a plain `.iso`, a raw `.bin`/`.cue` or a
+  `.zip` of one). It copies the retail files out of the images, then it
+  does `--prepare` and `--verify`.
+- `--prepare` prepares the retail files that are in the game directory.
+  It writes zeros over the retail game DLLs inside the `.rez` archives
+  (`GameDLL.rez`: `CShell.dll`, `Object.lto`, `ClientFx.fxd`, `CRes.dll`,
+  `SRes.dll`; `Game.rez`: `TEX/INDIA/SURFREYES.dlm`). It reads the
+  directory of each archive, and finds these entries by name. Thus, it
+  works on the archives of each edition. It makes the live settings
+  (`autoexec.cfg`, `Profiles/Default.prf`) from the shipped settings, if
+  they are not there. A prepared file does not change.
+- `--verify` checks each retail file against `RETAIL.sha256`, and shows
+  each file as `OK`, `MISSING` or `DIFFERENT`. Its exit status is 0 only
+  if each file is `OK`. It needs no disc image.
+
+Thus, a player who has no redump images can copy the retail files from an
+installed game, and then do `--prepare` and `--verify` ("Manual install"
+in [`docs/INSTALL.md`](docs/INSTALL.md)). The result is the same, byte for
+byte, as the result of the full installation.
 
 ```sh
 cjack-modern-release/linux-install.sh disc1.zip disc2.zip    # Linux
 cjack-modern-release/mac-install.command disc1.zip disc2.zip # a Mac, for CrossOver
+cjack-modern-release/linux-install.sh --verify               # check the retail files
 ```
 
-On Windows, drop the two images onto `windows-install.bat`. Each script
-also finds them in the game directory or the one above it by itself
-(double-click `mac-install.command` in Finder), and can be run again.
-`sha256sum -c SHA256SUMS` in the game directory checks the install.
+The archive has two checksum files, in the standard `sha256sum` format:
+
+- `SHA256SUMS` lists our files: the files of the archive. `sha256sum -c
+  SHA256SUMS` passes immediately after unpacking.
+- `RETAIL.sha256` lists the retail files that the player gives, after
+  `--prepare`, with their paths in the game directory. It does not list
+  the settings that the game writes again. The scripts copy no text of
+  the discs. Thus, one list is correct for the European and the USA discs.
+
+`build/mkinstall.py` checks `build/retail-ranges.txt` (the fixed ranges of
+the zeroed DLLs) against the directories of the archives: the entries that
+`--prepare` finds must be at these ranges, and the retail archive in
+`out/retail/`, zeroed by its directory, must have the SHA-256 of the
+list. It also writes the table of retail files in `docs/INSTALL.md` from
+the same data as `RETAIL.sha256`, and stops if the table is different
+(`--write-doc` writes it again).
 
 To upgrade, unpack the new release over your installed game (the same
 build, legacy or modern): put the files of its directory into your game's
 directory, e.g. `tar xzf <archive> --strip-components=1 -C <game
-directory>`. Do not run the installer again: the release replaces all of
-our files, and the files from your discs, your saved games and your
-settings stay.
+directory>`. Do not run the install script with the disc images again: the
+release replaces all of our files, and the files from your discs, your
+saved games and your settings stay. Then do the install script with
+`--verify` to check the files from your discs.
 
 Both archives also carry the scripts that start the game
 (`build/game-scripts/`): `linux-run.sh` (starts the game under Wine, in a
 prefix of its own; the legacy build's launcher gets the registry values
 the retail installer wrote) and `linux-server.sh` (a dedicated server,
 headless under `xvfb-run` without a display); each prints its usage with
-`--help`. On Windows, start `ContractJack.exe`.
-
-In modern builds, `ContractJack.exe` (and `linux-run.sh`) starts the game
-immediately using the launcher's saved settings and arguments, skips the
-first-run detail prompt, and waits until `Lithtech.exe` exits. Open
-`ContractJackLauncher.exe` for the interactive launcher. Under Wine, use
-the same prefix as `linux-run.sh` (`~/.wine-cjack` by default). Legacy
-builds keep their original launcher behavior.
-
-The modern build plays the intro movies with its own `binkw32.dll`, built
-on FFmpeg, and decodes the characters' speech (MP3) in its own
-`SndDrv.dll`, so it needs no codec (`MODERN.md` X-1, EN-50). The legacy
-build is the retail game's: it plays the movies with RAD's Bink, which
-stalls under some Wine setups, so `linux-run.sh` turns them off
-(`+DisableMovies 1`); and under Wine its speech needs Fraunhofer's MP3
-codec, since Wine's own (`winemp3.acm`) plays the streamed lines as a drone
-of their first samples. `linux-run.sh` installs it into the legacy build's
-prefix the first time (`winetricks l3codecx`); with another Wine prefix or
-a CrossOver bottle, run `WINEPREFIX=<its folder> winetricks l3codecx` once.
-Windows has it already.
+`--help`. On Windows, start `ContractJack.exe`. `docs/INSTALL.md` tells
+what the modern and the legacy builds need to play (the launcher, the
+movies, the speech codec).
 
 ## Credits
 
