@@ -740,7 +740,13 @@ test pad.
   (src/Game/ObjectDLL/GameServerShell.cpp, src/Engine/runtime/server/src/
   serverde_impl.cpp, s_object.cpp, kernel/net/src/netmgr.cpp,
   src/Game/ServerApp/ServerDlg.cpp, src/Game/ClientShellDLL/
-  InterfaceMgr.cpp).
+  InterfaceMgr.cpp). The engine's error log (`PrintToErrorLog`,
+  client/src/errorlog.cpp) and the dedicated server's log
+  (`CServerDlg::WriteToErrorLog`) also write each line as text. Chat
+  lines are cut to fit their buffers on the server and the clients, and
+  the dedicated server's console cuts a long line with room for its
+  "\r\n" (`RETAIL_BUGS.md`, "Long chat lines overrun their buffers").
+  tron20src's EN-84 found the error log and the overruns.
 * **CL-40: Frame rate limit on the Display screen.** A "Frame rate limit"
   row under V Sync: 60, 120, 144, 240, None (`MaxFPS`, EN-40), 240 for a
   config without `MaxFPS`. A limit not on offer (one set by hand) shows as

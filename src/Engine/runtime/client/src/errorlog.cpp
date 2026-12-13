@@ -15,9 +15,17 @@ void PrintToErrorLog(const char *pMsg)
 {
 	if(g_bErrorLog && g_ErrorLogFP)
 	{
+#ifdef CJACKSRC_MODERN
+		// MODERN.md EN-63 (CVE-2004-1500): every console line, player text too, is written
+		// as text, not as a format; an empty line no longer reads before it.
+		fprintf(g_ErrorLogFP, "%s", pMsg);
+		if (!pMsg[0] || pMsg[strlen(pMsg)-1] != '\n')
+			fprintf(g_ErrorLogFP, "\n");
+#else
 		fprintf(g_ErrorLogFP, pMsg);
 		if (pMsg[strlen(pMsg)-1] != '\n')
 			fprintf(g_ErrorLogFP, "\n");
+#endif
 		
 		if(g_bAlwaysFlushLog)
 			fflush(g_ErrorLogFP);

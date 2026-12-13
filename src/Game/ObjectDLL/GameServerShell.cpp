@@ -2110,7 +2110,12 @@ void CGameServerShell::HandlePlayerMessage (HCLIENT hSender, ILTMessage_Read *pM
 			return;
         
 		char szMsg[256] = {0};
+#ifdef CJACKSRC_MODERN
+		// MODERN.md EN-63: a long chat line and the name overran szMsg
+		_snprintf( szMsg, sizeof( szMsg ) - 1, "%s: %s", pPlayer->GetNetUniqueName(), szString );
+#else
 		sprintf( szMsg, "%s: %s", pPlayer->GetNetUniqueName(), szString );
+#endif
     
 #ifdef CJACKSRC_MODERN
 		// MODERN.md EN-63 (CVE-2004-1500): text from players is not a format
@@ -2160,7 +2165,12 @@ void CGameServerShell::HandlePlayerGhostMessage (HCLIENT hSender, ILTMessage_Rea
     if(szString[0] && !(g_pLTServer->GetClientInfoFlags(hSender) & CIF_LOCAL))
 	{
 		char szMsg[256] = {0};
+#ifdef CJACKSRC_MODERN
+		// MODERN.md EN-63: a long chat line and the name overran szMsg
+		_snprintf( szMsg, sizeof( szMsg ) - 1, "%s: %s", pPlayer->GetNetUniqueName(), szString );
+#else
 		sprintf( szMsg, "%s: %s", pPlayer->GetNetUniqueName(), szString );
+#endif
         
 #ifdef CJACKSRC_MODERN
 		// MODERN.md EN-63 (CVE-2004-1500): text from players is not a format

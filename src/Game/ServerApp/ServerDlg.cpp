@@ -593,7 +593,15 @@ void CServerDlg::WriteConsoleString(LPCTSTR pMsg, ...)
 	}
 
 	va_start(marker, pMsg);
+#ifdef CJACKSRC_MODERN
+	// MODERN.md EN-63: a line that fills the buffer is cut and terminated, with room
+	// for the "\r\n" added below (_vsnprintf leaves no terminator when it
+	// cuts, and the strcat then wrote past the buffer).
+	_vsnprintf( str, sizeof( str ) - 3, pMsg, marker );
+	str[ sizeof( str ) - 3 ] = '\0';
+#else
 	_vsnprintf( str, sizeof( str ) - 1, pMsg, marker );
+#endif
 	va_end(marker);
 
 	int len = strlen(str);
@@ -1876,9 +1884,16 @@ bool CServerDlg::WriteToErrorLog( char const* pszMsg )
 	if( !pszMsg || !m_pErrorLogFile )
 		return false;
 
+#ifdef CJACKSRC_MODERN
+	// MODERN.md EN-63 (CVE-2004-1500): the console's lines, player text too, are text
+	fprintf( m_pErrorLogFile, "%s", pszMsg );
+	if( !pszMsg[0] || pszMsg[ strlen( pszMsg ) - 1 ] != '\n' )
+		fprintf( m_pErrorLogFile, "\n" );
+#else
 	fprintf( m_pErrorLogFile, pszMsg );
 	if( pszMsg[ strlen( pszMsg ) - 1 ] != '\n' )
 		fprintf( m_pErrorLogFile, "\n" );
+#endif
 	
 	if( m_bAlwaysFlushLog )
 		fflush( m_pErrorLogFile );

@@ -2206,7 +2206,13 @@ LTBOOL CInterfaceMgr::OnMessage(uint8 messageID, ILTMessage_Read *pMsg)
 				{
 
 					char szTemp[256];
+#ifdef CJACKSRC_MODERN
+					// MODERN.md EN-63: a long chat line and the name overran szTemp
+					_snprintf(szTemp, sizeof(szTemp) - 1, "%s : %s", m_ClientInfo.GetPlayerName(clientID), szMessage);
+					szTemp[sizeof(szTemp) - 1] = '\0';
+#else
 					sprintf(szTemp,"%s : %s", m_ClientInfo.GetPlayerName(clientID), szMessage);
+#endif
 
 					if( IsTeamGameType() && nTeam != INVALID_TEAM )
 					{

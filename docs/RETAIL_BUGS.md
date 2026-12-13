@@ -422,8 +422,31 @@ The text goes through more than one format call:
   (src/Game/ClientShellDLL/InterfaceMgr.cpp). Thus a name with specifiers
   in it also crashes the other players.
 
+- Lithtech.exe: PrintToErrorLog (src/Engine/runtime/client/src/
+  errorlog.cpp) writes every console line with `fprintf(fp, line)`. With
+  the error log on, a name with specifiers in it crashes the clients.
+- ContractJackServer.exe: CServerDlg::WriteToErrorLog (src/Game/
+  ServerApp/ServerDlg.cpp) writes every console line to the server's log
+  the same way.
+
 Fixed in the modern build: each of these calls gives the text as an
 argument to `"%s"`, MODERN.md EN-63.
+
+### Long chat lines overrun their buffers
+
+Object.lto: CGameServerShell::HandlePlayerMessage and
+HandlePlayerGhostMessage (src/Game/ObjectDLL/GameServerShell.cpp) put the
+sender's name, ": " and the chat line (up to 255 characters) into a
+256-byte buffer with `sprintf`. CShell.dll: CInterfaceMgr::OnMessage
+(src/Game/ClientShellDLL/InterfaceMgr.cpp) does the same with " : " for
+every chat line that it receives. A long chat line writes past the buffer
+on the server and on each client. ContractJackServer.exe:
+CServerDlg::WriteConsoleString (src/Game/ServerApp/ServerDlg.cpp) cuts a
+long line at 499 characters with `_vsnprintf`, which then writes no
+terminator, and adds "\r\n" with `strcat` past the 500-byte buffer.
+
+Fixed in the modern build: the lines are cut to fit their buffers,
+MODERN.md EN-63.
 
 ### The launcher calls the game "Contract J.A.C.K. 2"
 
