@@ -874,7 +874,7 @@ void CScreenDisplay::ModernReadOptions()
 	}
 	if (m_pResolutionCtrl)
 		m_pResolutionCtrl->Enable(m_nModernWindowMode != kModernBorderless);
-	m_bModernCinematics43 = (GetConsoleInt("Cinematics43",0) != 0);
+	m_bModernCinematics43 = (GetConsoleInt("RestrictCinematicsTo4x3",0) != 0);
 	m_nModernFrameLimit = ModernFrameLimitIndex(GetConsoleFloat("MaxFPS",kModernDefaultMaxFPS));
 	m_nModernFrameLimitRead = m_nModernFrameLimit;
 }
@@ -932,7 +932,7 @@ bool CScreenDisplay::ModernPrepareWindowMode(CUserProfile *pProfile)
 // ... and applied, when the screen is left with its OK
 void CScreenDisplay::ModernApplyOptions(bool bNewWindow)
 {
-	WriteConsoleInt("Cinematics43",m_bModernCinematics43 ? 1 : 0);
+	WriteConsoleInt("RestrictCinematicsTo4x3",m_bModernCinematics43 ? 1 : 0);
 
 	// CL-40: written only when changed, so a limit set by hand that the
 	// screen shows as the next one up is kept

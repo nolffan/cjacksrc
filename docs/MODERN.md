@@ -85,7 +85,7 @@ launcher's are in its own `resource.h`.
 | `PadHoldButtons` | int | 0 | the controller's buttons (XInput's bits) the client reads itself for now and the bindings do not see; set by the game every time it changes, never saved; not a setting | EN-20, CL-22 |
 | `Windowed` | int | (engine) | existing (0 full screen, 1 a window: what the renderer reads); now set by the Display screen's and the launcher's "Window mode", applied at once, and kept in `display.cfg`; a fresh install's is the launcher's default (a window; full screen on a Steam Deck) | CL-32, APPS-31, APPS-32 |
 | `WindowMode` | int | 0 | with `Windowed` 1: 1 a framed window, 2 a borderless window over the whole desktop at the desktop's resolution; 0 (a config from before it) borderless only when the mode is as large as the desktop | EN-32, CL-32, APPS-31 |
-| `Cinematics43` | int | 0 | on a wide screen, cutscenes in the centred 4:3 area; Display's "4:3 cinematics" | CL-35 |
+| `RestrictCinematicsTo4x3` | int | 0 | on a wide screen, cutscenes in the centred 4:3 area; Display's "4:3 cinematics" | CL-35 |
 | `MaxFPS` | float | 240 (retail: 0, and ignored in the final build) | existing: the most frames a second; 0 is no limit; at most 1000; 60 at most in multiplayer, hosting or joining; Display's "Frame rate limit" (60, 120, 144, 240, none) | EN-40, CL-40 |
 | `FrameTimeLog` | float | 0 | write every frame of at least this many milliseconds, with what it was spent on, and a summary every ten seconds, to `frametime.log` (and the console); 0 is off | EN-42 |
 | `ShowFramerate` | int | 0 | existing (the engine's `ShowFrameRate`, which only a debug engine shows): the frame rate, averaged over 30 frames, at the top of the screen in play | CL-46 |
@@ -596,7 +596,8 @@ test pad.
   src/Game/ClientShellDLL/PlayerMgr.cpp).
 * **CL-35: cinematics in 4:3.** With EN-30 a cutscene on a wide screen
   shows more at the sides than it was framed for. The Display screen's
-  "4:3 cinematics" (`Cinematics43`, off by default) covers the sides
+  "4:3 cinematics" (`RestrictCinematicsTo4x3`, off by default; nolfsrc's
+  name, `Cinematics43` before) covers the sides
   beyond the centred 4:3 area while the letterbox is up, fading in and out
   with it (nolf2src's M-G36; src/Game/ClientShellDLL/InterfaceMgr.cpp
   `UpdateLetterBox`, ScreenDisplay.cpp, ClientRes strings 31010-31011).
