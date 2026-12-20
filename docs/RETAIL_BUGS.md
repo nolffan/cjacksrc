@@ -28,26 +28,46 @@ too, since Contract J.A.C.K. was built from the same code: check each
 against the retail binary before listing it. Those Contract J.A.C.K. no
 longer has go at the end, so nobody looks again.
 
-**Fixed so far** (in the modern build): the two GameSpy handle
-bugs (MODERN.md GS-1), GetCommandName (GAME-1), the chassis's update
-(GAME-2), the join screen's deadlock (GAME-3), a body's spears
-(GAME-4), the message queue's lost message (GAME-5), the world shaders' section order (EN-1), ShowVersionInfo (EN-3),
-the music thread's handle (EN-4), a failed transition segment (EN-5),
-a music intensity out of range (EN-60), the shadows' culling buffer
-thrown away per section (EN-61),
-batched screen quads' colours (EN-6), SoundSys's null Term (EN-7),
-SetCamera's unset viewport (EN-8), the launcher's path overrun (APPS-1),
-find handles (APPS-2), "Contract J.A.C.K. 2" (APPS-4) and the registry
-opened for writing (APPS-7), the dedicated server's console formats
-(APPS-3), a gamepad's buttons bound as axes (CL-24), the end-of-mission
-screen's missing record (CL-50), the scope's and camera's masks short
-of the view's sides (CL-51), the gimmemod and gimmegear cheats' names
-(CL-52), the chase-view cheat in single player (CL-53), and six that come
-with high frame rates: the AIs slowed (EN-41), the player's run, crouch
-and jump (CL-41), the float and jump out of water (CL-42), particle and
-line systems gone dark (CL-44), aim, sparks and debris (CL-45) and the
-music's moods (GAME-40), and the console's
-`IsKeyDown` (EN-10). Thirty-two in all.
+**Fixed so far** (in the modern build, with the `MODERN.md` id of each fix):
+
+* [Every GameSpy request thread leaks an event handle](#every-gamespy-request-thread-leaks-an-event-handle) (GS-1)
+* [The server browser's destructor can use uninitialised handles](#the-server-browsers-destructor-can-use-uninitialised-handles) (GS-1)
+* [GetCommandName always answers "Error in CommandName()!"](#getcommandname-always-answers-error-in-commandname) (GAME-1)
+* [The world's shader sections are sorted with an inconsistent order](#the-worlds-shader-sections-are-sorted-with-an-inconsistent-order) (EN-1)
+* [A chassis's update to the clients does not say what it is for](#a-chassiss-update-to-the-clients-does-not-say-what-it-is-for) (GAME-2)
+* [The join screen can deadlock with the server browsers' thread](#the-join-screen-can-deadlock-with-the-server-browsers-thread) (GAME-3)
+* [A body's spears are removed with the wrong object's touch notify cleared](#a-bodys-spears-are-removed-with-the-wrong-objects-touch-notify-cleared) (GAME-4)
+* [A message queue with no active messages writes through NULL](#a-message-queue-with-no-active-messages-writes-through-null) (GAME-5)
+* [The ShowVersionInfo console command calls a null function](#the-showversioninfo-console-command-calls-a-null-function) (EN-3)
+* [The console's keys test Ctrl whatever key they ask about](#the-consoles-keys-test-ctrl-whatever-key-they-ask-about) (EN-10)
+* [The music manager leaks its notification thread's handle](#the-music-manager-leaks-its-notification-threads-handle) (EN-4)
+* [A failed transition segment crashes the music manager](#a-failed-transition-segment-crashes-the-music-manager) (EN-5)
+* [An intensity outside the music's range reads past its transitions](#an-intensity-outside-the-musics-range-reads-past-its-transitions) (EN-60)
+* [The chase-view cheat works only in multiplayer](#the-chase-view-cheat-works-only-in-multiplayer) (CL-53)
+* [gimmemod gives gear, and gimmegear does nothing](#gimmemod-gives-gear-and-gimmegear-does-nothing) (CL-52)
+* [The scope's and camera's masks fall short of the view's sides](#the-scopes-and-cameras-masks-fall-short-of-the-views-sides) (CL-51)
+* [Projected shadows throw their culling buffer away for every section](#projected-shadows-throw-their-culling-buffer-away-for-every-section) (EN-61)
+* [Batched screen-space quads lose their vertex colours](#batched-screen-space-quads-lose-their-vertex-colours) (EN-6)
+* [No sound driver at all crashes the engine](#no-sound-driver-at-all-crashes-the-engine) (EN-7)
+* [DrawPrim sets a viewport of undefined size](#drawprim-sets-a-viewport-of-undefined-size) (EN-8)
+* [The launcher's own path can overrun a buffer](#the-launchers-own-path-can-overrun-a-buffer) (APPS-1)
+* [The launcher never closes its find handles](#the-launcher-never-closes-its-find-handles) (APPS-2)
+* [The dedicated server's console takes messages as formats](#the-dedicated-servers-console-takes-messages-as-formats) (APPS-3)
+* [Player names and chat are used as format strings (CVE-2004-1500)](#player-names-and-chat-are-used-as-format-strings-cve-2004-1500) (EN-63)
+* [Long chat lines overrun their buffers](#long-chat-lines-overrun-their-buffers) (EN-63)
+* [The launcher calls the game "Contract J.A.C.K. 2"](#the-launcher-calls-the-game-contract-jack-2) (APPS-4)
+* [The launcher and the game open the machine's registry key for writing just to read it](#the-launcher-and-the-game-open-the-machines-registry-key-for-writing-just-to-read-it) (APPS-7)
+* [A gamepad's buttons are bound to its axes](#a-gamepads-buttons-are-bound-to-its-axes) (CL-24)
+* [Above 100 frames a second the AIs slow down](#above-100-frames-a-second-the-ais-slow-down) (EN-41)
+* [The music's moods drop out above 100 frames a second](#the-musics-moods-drop-out-above-100-frames-a-second) (GAME-40)
+* [The player runs and crouches slower, and jumps higher, at high frame rates](#the-player-runs-and-crouches-slower-and-jumps-higher-at-high-frame-rates) (CL-41)
+* [Out of the water, the player floats lower and jumps lower at high frame rates](#out-of-the-water-the-player-floats-lower-and-jumps-lower-at-high-frame-rates) (CL-42)
+* [Particle and line systems stop emitting at high frame rates](#particle-and-line-systems-stop-emitting-at-high-frame-rates) (CL-44)
+* [Aim, fire sparks and debris change with the frame rate](#aim-fire-sparks-and-debris-change-with-the-frame-rate) (CL-45)
+* [The end-of-mission screen reads a mission record it may not have](#the-end-of-mission-screen-reads-a-mission-record-it-may-not-have) (CL-50)
+* ["Anisotropic filtering" on is no better than bilinear](#anisotropic-filtering-on-is-no-better-than-bilinear) (CL-37)
+
+Thirty-six in all.
 
 ## Format
 
@@ -623,9 +643,18 @@ units a second (116 at 60, 260 at 300).
 Fixed in the modern build: ClientWeapon.cpp, FireFX.cpp,
 client_physics.cpp, MODERN.md CL-45.
 
-## NOLF2's bugs Contract J.A.C.K. no longer has
+### "Anisotropic filtering" on is no better than bilinear
 
-(none checked yet)
+CShell.dll 0x100950a0 (CPerformanceMgr::SetPerformanceOptions,
+src/Game/ClientShellDLL/PerformanceMgr.cpp). The Performance screen's
+"Anisotropic filtering" is off or on, and the game writes its index to
+`Anisotropic`: 0 or 1. The renderer (Lithtech.exe, `d3d_init.cpp`,
+`d3d_device.cpp`) takes `Anisotropic` as the degree, and gives it to
+Direct3D as `D3DTSS_MAXANISOTROPY`. Thus "On" is anisotropic filtering of
+degree one, which looks the same as bilinear filtering.
+
+Fixed in the modern build: PerformanceMgr.cpp, ScreenPerformance.cpp
+(off, 2x, 4x, 8x, 16x), MODERN.md CL-37.
 
 ### The end-of-mission screen reads a mission record it may not have
 
@@ -637,3 +666,7 @@ load at 0x100c0afc), so a mission with no record (a world played outside
 the mission list) reads through NULL there.
 
 Fixed in the modern build: ScreenEndMission.cpp, MODERN.md CL-50.
+
+## NOLF2's bugs Contract J.A.C.K. no longer has
+
+(none checked yet)
