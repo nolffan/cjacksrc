@@ -15,7 +15,7 @@ What there is, and what it is good for:
 | nolf2src's reconstructions (`../nolf2src/src/Engine`) | NOLF2's engine (Jupiter, back-ported from the 2006 tree to 2002, D3D8), SndDrv.dll, ltmsg.dll | the engine's 2002 baseline; the D3D8 renderer; SndDrv.dll, which Contract J.A.C.K.'s differs from mostly by compiler |
 | The LithTech Jupiter tree (`../fear/Dev/Source/runtime`, `libs`, `sdk`) | Jupiter as Touchdown distributed it in 2006 ("Build 69"), D3D9, built with VS.NET 2003 (`runtime/winbuild/lithtech/Lithtech.map`) | the engine: Contract J.A.C.K.'s (October 2003) lies between NOLF2's and this one, and shares this one's compiler |
 | Build 69's game code (archive.org `Lithtech-Jupiter-System-Enterprise-Edition-Build-69`, GitHub `jsj2008/lithtech`: `NOLF2/{ClientShellDLL,ObjectDLL,Shared,ClientRes,ServerRes}/{TO2,TRON}`) | the TO2 and Tron 2.0 game code as merged into the 2006 tree | what the shared game code became after NOLF2: Tron 2.0 (August 2003) is Contract J.A.C.K.'s nearest sibling. Not a release of either game's shipped code (its interfaces are later). Our `../fear` copy lacks these directories |
-| The demos (`ext/rez/demos/contractjack_demo_{sp,mp}.exe`, 2003-10-21) | the single-player and multiplayer demos: unprotected engines (`Lithtech.exe` of 2003-10-10 and -11), `server.dll`, `SndDrv.dll`, `GameSpy.dll`, the demo game DLLs inside their `Game.rez` | the code in retail `Lithtech.exe`'s SecuROM pages, and the real import behind each redirected call (nolf2src's `ext/tools/demoimports.py` did this with NOLF2's MP demo) |
+| The demos (the rez reference repository's `demos/contractjack_demo_{sp,mp}.exe`, 2003-10-21) | the single-player and multiplayer demos: unprotected engines (`Lithtech.exe` of 2003-10-10 and -11), `server.dll`, `SndDrv.dll`, `GameSpy.dll`, the demo game DLLs inside their `Game.rez` | the code in retail `Lithtech.exe`'s SecuROM pages, and the real import behind each redirected call (nolf2src's `ext/tools/demoimports.py` did this with NOLF2's MP demo) |
 | `tron-devbuild` (archive.org) | a Tron 2.0 developer build of 2003-08-05 with its console | strings and asserts from the same months; no symbols |
 | GameSpy SDK (GitHub `nitrocaster/GameSpy`, 2007-12) | the oldest full copy of the SDK's C source found; its per-module `changelog.txt` goes back through 2003 | `GameSpy.dll`'s SDK part (serverbrowsing 2.00.2x-3x, July-November 2003): rolled back by the changelogs |
 
@@ -26,8 +26,8 @@ could be found (2026-10).
 
 `out/retail/contract-jack-eu-1.1` (`build/retail.sh`, `build/discs.py`): the
 European discs with the English 1.1 update, installed from your own disc
-images and update (`docs/BUILDING.md`, "What you need"; until 2026-11 the
-`ext/rez/` submodule installed it as `contract-jack-eu-1.1`). The European
+images and update (`docs/BUILDING.md`, "What you need"). Until 2026-11 an
+`ext/rez/` submodule installed it; that submodule is gone. The European
 and USA releases' binaries are identical; only the web links differ. 1.1
 replaced the engine, the launcher, the dedicated server, `GameSpy.dll` and
 three game DLLs (`Update_v1x1.rez`: `CSHELL.dll`, `OBJECT.lto`,
@@ -73,7 +73,7 @@ Every one is Visual C++ .NET 2003 (13.10.3077): `progress/COMPILERS.md`.
 
 | # | Package | Depends on | Status |
 |---|---|---|---|
-| 1 | `scaffold`: submodules (`rez`, `toolchains`, `tools`), the 1.1 install in rez, VC .NET 2003 in toolchains, the build image, `make retail`/`reference`/`progress`, `targets.py` | -- | done (below) |
+| 1 | `scaffold`: submodules (`ext/toolchains`, `ext/tools`), the 1.1 install (now `build/discs.py`), VC .NET 2003 in `ext/toolchains`, the build image, `make retail`/`reference`/`progress`, `targets.py` | -- | done (below) |
 | 2 | `build`: `build/env.sh`, `build/build.mk` and `build/compile.sh` for VC .NET 2003 under Wine, the workspace `src/Game/TO2.dsw`, `build/all.sh` assembling a game directory, `build/variant.sh` (debug, modern) | 1 | partly: everything but the game workspace and the variants (below) |
 | 3 | `small`: `ltmsg.dll`, `CRes.dll`, `SRes.dll` (resource scripts from the retail resources; `ext/tools/rsrcdiff.py`), `SndDrv.dll` (nolf2src's reconstruction, compiled with VC .NET 2003) | 2 | `ltmsg.dll` done (retail's but for its time stamp); `SndDrv.dll` every scored function identical (225, the other 30 too small to score), the file retail's but for its template tail's order (below); CRes/SRes to do |
 | 4 | `game`: `CShell.dll`, `Object.lto`, `ClientFx.fxd` from NOLF2's source release toward Contract J.A.C.K. -- first the shared code (with Build 69's TO2/TRON as the later reference), then Contract J.A.C.K.'s own (its weapons, its missions' objects, its HUD and menus), placed by the scoreboard | 2 | |
@@ -91,10 +91,11 @@ Every one is Visual C++ .NET 2003 (13.10.3077): `progress/COMPILERS.md`.
 
 Done.
 
-- `ext/rez/` installs `contract-jack-eu-1.1` (`ext/rez/tools/install.py`: the EU
-  release, then the update's `Program Files` file group; `UpdateNum` 1 and
-  `UpdateCommandLine0` `-rez Update_v1x1.rez`, as its setup script writes
-  them), recorded in `ext/rez/games.sha256`.
+- The install of `contract-jack-eu-1.1`: the EU release, then the update's
+  `Program Files` file group; `UpdateNum` 1 and `UpdateCommandLine0` `-rez
+  Update_v1x1.rez`, as its setup script writes them. An `ext/rez/`
+  submodule did this until 2026-11; now `build/discs.py` does it from your
+  own disc images.
 - `ext/toolchains/msvc-7.10-3077`: the two VS.NET 2003 Professional discs from
   archive.org; the Platform SDK from `vs_setup.msi`'s merge modules. Its
   `bin/` carries the native `msvcr71.dll`/`msvcp71.dll`: under Wine with
@@ -254,7 +255,7 @@ dedicated server (package 7).
   created. Done on the client: GameSpy's new-version check
   (IGameSpyPatchInfo from CInterfaceMgr::Init, polled by the screen
   state, FPUpdate.exe launched with the patch's address).
-- **Connecting** (with the engine's SDK, merged from master): the engine
+- **Connecting** (with the engine's SDK): the engine
   waits for ILTServer::FinishClientConnect before a client enters the
   world. CJ calls it once the client passed the handshake and, on a
   published server, GameSpy's CD key check: its handshake runs on the
@@ -267,7 +268,7 @@ dedicated server (package 7).
   flow. The client asks the engine for a new socket (m_hSocket -1)
   wherever it clears its StartGameRequest; CJ sets it from the NAT
   negotiation (SetupClient 0x1001f190).
-- **Done this round** (one header or source change closing a class's
+- **Done** (one header or source change closing a class's
   functions): the in-game menus are System and Mission only, the menu bar
   right-aligned (CMenuMgr::Init 0x100844c0); the system menu shows the
   server's name and address on two lines; the controls table names its
@@ -283,7 +284,7 @@ dedicated server (package 7).
   string (fixed in the modern build, GAME-1).
 - **Scores** (recorded): CShell.dll 5,024 identical of 6,555, Object.lto
   8,142 of 9,769 (1.29 MB), ClientFx.fxd 429 of 451. The runtime
-  boundaries are pinned from our maps. Done since the round before:
+  boundaries are pinned from our maps. Also done:
   Body has no animator (CJ has no server CAnimatorBody; the client's
   CBodyFX twitches the body when the server's damage message says so);
   VolumeEffect is a GameBase with Save/Load virtuals; LTGUIMgr's edit
@@ -332,7 +333,7 @@ dedicated server (package 7).
   edit control has two members more (0x180 from Create, 0x184 a
   character filter called from HandleChar, 0x101243c0); KeyFramer's
   other HSTRINGs are still HSTRINGs in retail.
-- **Done this round**: Chassis and ChassisPiece (Object.lto
+- **Done**: Chassis and ChassisPiece (Object.lto
   0x100abf80..0x100af950) with DoomsDayDevice/DoomsDayPiece on them, all
   but a few editor-plugin functions byte-identical; ChassisFX and
   ChassisPieceFX on the client (CDoomsdayPieceFX is gone), the SFX ids up
@@ -344,7 +345,7 @@ dedicated server (package 7).
   members in their retail places; CVehicleWeapon (0x1010c810..0x1010cf45)
   and CVehicleMgr's copy of it. The chassis's update message is a retail
   bug (RETAIL_BUGS.md, MODERN.md GAME-2).
-- **Multiplayer join (this round)**: our client and server join each
+- **Multiplayer join**: our client and server join each
   other, and each joins retail's (the mixed runs: a game directory whose
   `custom/` holds our CShell and retail's Object.lto or the other way
   round; the client loads CShell from it, the server Object.lto). What it
@@ -363,7 +364,7 @@ dedicated server (package 7).
   (build/mptest.sh, boot's) should write one**; a copy with the key is
   how the runs above were made. The last steps of OnClientEnterWorld are
   in (each other player's weapon sound loop to the new client).
-- **Done this round** (after the join): CPlayerObj's SECRET (mission
+- **Done after the join**: CPlayerObj's SECRET (mission
   stats count it, IC_SECRET_ID, the client's "You found a secret." and
   sound) and ChangeModel commands, its overlay set (saved, shown again on
   load), its vehicle bytes and weapon sound loop (saved), its retail
@@ -371,7 +372,7 @@ dedicated server (package 7).
   activated flag on both sides (UpdatePlayerStats reads the message
   itself, byte-identical); CInterfaceMgr::Disconnected's handshake
   messages; the scoreboard without tags.
-- **Round after the join**: CVehicleButeMgr (Shared, every function of
+- **Vehicle records**: CVehicleButeMgr (Shared, every function of
   both copies byte-identical); vehicles are its records: PlayerVehicle's
   VehicleType names one (model, skins, WorldEdit dims), multiplayer
   vehicles respawn after ServerButes' VehicleRespawnTime and blink
@@ -385,7 +386,7 @@ dedicated server (package 7).
   fires a vehicle's own weapon (CVehicleMgr::UpdateVehicleWeapon).
   Joins rechecked (ours, retail client/our server, our client/retail
   server) and M01S01 save/load.
-- **Vehicles, projectiles and new objects (round after)**: CVehicleMgr
+- **Vehicles, projectiles and new objects**: CVehicleMgr
   is CJ's: handling, sounds, player-view model and weapon from the
   vehicle's record (SetPhysicsModel(model, id, preset) 0x1010abe0, the
   record's pitches and turn rates as VarTracks, SaveVehicleButes for the
@@ -412,7 +413,7 @@ dedicated server (package 7).
   calls), PlayerLureFX.h, PlayerVehicleFX, CharacterFX. Joins (ours, mixed
   both ways) and M01S01 save/load pass. Recorded: CShell.dll 5,442,
   Object.lto 8,440 identical (100 unwritten, 678 unplaced).
-- **Demolition, checkpoints (next round)**: CDemolitionMissionMgr (Object
+- **Demolition, checkpoints**: CDemolitionMissionMgr (Object
   0x100c09a0..0x100c0d50: two teams from the host's Demolition options,
   an even number of rounds, no score or time limit, MPMissions.txt); the
   game type everywhere it was missing (NetDefs' string, GameBase and
@@ -426,14 +427,14 @@ dedicated server (package 7).
   Save\...\Checkpoint) and the load case (0x101401b0); the client
   prints "Saving checkpoint..." (CShell 0x100212b4). Not seen in a run
   yet: only a world's CHECKPOINTSAVE message saves one, and the M01S01
-  script reaches none. The Doomsday client crash does not happen on this
-  master (DD_AntarcticAggression joins and plays, twice; it was there
+  script reaches none. The Doomsday client crash does not happen any
+  more (DD_AntarcticAggression joins and plays, twice; it was there
   before the vehicle/CHARCREATESTRUCT work was merged). mptest dm three
   ways, dd, de (ours, and retail client/our server) and M01S01 pass. The
   server prints "Could not find requested variable
   'Demolition_GameState'" (a world's command variable; not checked
   against retail's).
-- **Unwritten Object.lto functions (this round)**: written from retail:
+- **Unwritten Object.lto functions**: written from retail:
   Explosion's console variables (ExKillZone, ExRadiusMulti, ExSPKillZone,
   ExSPRadiusMulti, ExIgnoreWalls, ExShowRadius; a single player's own
   blasts are bigger), its kill zone and IsBlocked (only players are
@@ -503,15 +504,10 @@ dedicated server (package 7).
   0x10012170, 0x10082ed0, 0x101526d0. CShell's four VehicleMgr rows
   (0x101055f0 the lure's key handler, 0x10105630, 0x10107850, ...) are
   game's now and not yet done.
-- **Where it stopped** (the coordinator's pause, after that commit).
-  Next: 0x10121800/0x10121550/0x10122330 are std::sort's for the
-  heat-seeking targets (ours instantiates its own); CJ's AI node
-  interface (AINode::GetStatus takes the AI first;
-  AIVolumePlayerInfo::FindViewNode takes a target, 0x10079e30) and the
-  sniper's FindNearestAttractorNode (0x10035550) on it; CAIHuman has 8
-  bytes more before m_bForceGround; the rest of the unwritten list,
-  Demolition, the server browser, GAME_NAME, the unplaced.
-- **Where it stopped / next**: breadth first by near count.
+- **To do**: CJ's AI node interface (AINode::GetStatus takes the AI
+  first; AIVolumePlayerInfo::FindViewNode takes a target, 0x10079e30) and
+  the sniper's FindNearestAttractorNode (0x10035550) on it; GAME_NAME.
+- **Status by area** (breadth first by near count):
   - **Connection flow: done** (see above). The handshake flag of
     CPlayerObj is unused. CPlayerObj::SaveOverlays (0x10110900) is near
     (retail inlines the set iteration), HandleOverlayMessage near.
@@ -532,30 +528,29 @@ dedicated server (package 7).
     scheduled differently, one jump sense); NOLF2's fire jitter and its
     console variables are gone. Still: UpdatePlayerInfo's caching
     (0x1009f725), UpdateWeaponModel's vehicle branch.
-  - From the coordinator: the game's code never calls LTStrCat (nothing
-    to try there).
+  - The game's code never calls LTStrCat (nothing to try there).
   - CGameClientShell (+8/+24), CCharacterFX (+8 from 0x90), CHUDMgr.
   - The GameSpy server browser, Demolition (BaseGameOptions and its
     subclasses, CDemolitionMissionMgr, the host options screen), AimMagnet
     and GunMount.
-  - From the coordinator: GAME_NAME's string sits in another object's
-    data in all four images (not looked at).
+  - GAME_NAME's string sits in another object's data in all four images
+    (not looked at).
 - **Object.lto's unplaced and nears** (661 unplaced -> 0).
   - 649 were the compiler's: `_$E` initializers and `__ehhandler$`
     funclets, whose shipped twins sit above the runtime (.text$x from
     0x101752d0, .text$yc/.text$yd to the end of .text). targets.py names
-    that span `compiler_output` (a tools hook): ours pair there by shape,
+    that span `compiler_output` (an `ext/tools` hook): ours pair there by shape,
     or as near, and nowhere else. Placed by size before, 25 of them sat
     at game functions' addresses; those showed up as unwritten and are
     written, split or excluded now.
-  - Decided: four unwritten rows stay until the class layouts land (the
-    layout agent's): the AI factories at 0x10032c10, 0x1004afe0 and
-    0x1004e460 are size-matched to ours (retail CAIGoalAttack and so
+  - Four unwritten rows waited for the class layouts (4b): the AI
+    factories at 0x10032c10, 0x1004afe0 and 0x1004e460 were size-matched
+    to ours (retail CAIGoalAttack and so
     CAIGoalAttackRangedDynamic are 4 bytes larger, 0xdc/0xfc;
     CAIHumanStateAttackFromCover 0x8c), and Body::OnDeactivate
     (0x10092e20) tests a bool at 0xc24 the constructor sets last.
-  - Also the layout agent's: GADGETTARGET has `AmmoType` (char*, 0xb8)
-    that Bombable::SetupDefusedState (0x1009cbb0) spawns the pickup from.
+  - GADGETTARGET has `AmmoType` (char*, 0xb8) that
+    Bombable::SetupDefusedState (0x1009cbb0) spawns the pickup from (4b).
   - Decided: lite objects removed by their REMOVE message go at the end
     of the next update (retail's CLiteObjectMgr::RemoveObject takes a
     second argument; the one-argument form, 0x100f2730, passes true and
@@ -581,7 +576,7 @@ dedicated server (package 7).
 - **Found.** Under Wine, VC 7.1's compiler spins instead of exiting after
   a fatal error (a missing #include, C1020, ...): out-of-tree runs use a
   watchdog that kills a compile after ten minutes.
-- **Nears and the small binaries' unplaced (round 3, batch 1).**
+- **Nears and the small binaries' unplaced.**
   - Logic put back to retail's: the projectile's rotation goes
     unguaranteed with its position (NETFLAG_ROTUNGUARANTEED,
     InitialUpdate); the player's precreate flags are PLAYERCOLLIDE |
@@ -613,7 +608,7 @@ dedicated server (package 7).
     CPlayRandomSoundFX have no SuspendedUpdate in retail (their vtables
     hold CBaseFX's, 0x10001080): the override came with the Build 69
     merge and is gone. All five are at 0 unplaced.
-- **Batch 2.**
+- **Nears and unplaced, continued.**
   - Logic put back to retail's: OnClientEnterWorld's weapon-loop
     catch-up walks the client references (GetNextClientRef,
     GetClientRefObject), not the clients' user data; a reload save makes
@@ -637,7 +632,7 @@ dedicated server (package 7).
     debug name (setne/dec/and) was not reproduced. The heat-seeking
     sort's instantiations still need the predicate's shape.
 
-- **Round 4 (nears' source shapes).**
+- **Nears' source shapes.**
   - Identical now: SaveOverlays (a `while` loop with `iter++` lets
     `_Inc` expand), CheckpointLoad (ReloadLevel's `if (!Load) return
     false; return true;` shape; it had been paired with ReloadLevel's
@@ -660,7 +655,7 @@ dedicated server (package 7).
     block order, SBCallback's stored bool, FromWideString,
     GetSecretKey's scheduling).
 
-- **Round 5.**
+- **The sort instantiations and the small rows.**
   - Identical now: the heat-seeking sort's five instantiations (_Med3,
     _Insertion_sort, _Adjust_heap, _Push_heap, _Unguarded_partition):
     the predicate is two explicit cases (character before AimMagnet,
@@ -682,14 +677,13 @@ dedicated server (package 7).
 
 ### 4b. layouts
 
-Class layouts and save/load against retail, in both game DLLs (branch
-`layouts`).
+Class layouts and save/load against retail, in both game DLLs.
 
 - **Method.** Every near Save/Load (and message reader/writer) is
   compared by its call signature: the ILTMessage vtable slots called, in
   order, with the bit widths pushed (WriteBits 0x24/ReadBits 0x3c, 8, 32,
   1 ...). Object.lto's ClassDefs give every object class's size and
-  property list (static PropDefs); after this round all 207 sizes and
+  property list (static PropDefs); now all 207 sizes and
   property lists are retail's. RTTI complete object locators give the
   secondary-base offsets: all agree. ext/tools/layoutscan.py's uniform shifts
   pointed at the rest.
@@ -709,8 +703,7 @@ Class layouts and save/load against retail, in both game DLLs (branch
   AIMaxNumber prop); CShell: CTargetMgr (0x458), CHUDDistance (0x34),
   CClientWeapon (flash time before position), CScreenHostWeapons (no Add
   All), CScreenHostLevels (no loop toggle).
-- **Scores**: Object.lto 8628 -> 8782 identical, CShell.dll 5757 -> 5809
-  (with master's merge).
+- **Scores**: Object.lto 8628 -> 8782 identical, CShell.dll 5757 -> 5809.
 - **Left** (seen, not done): CSearchable::Enable sets only
   USRFLG_CAN_ACTIVATE in retail (no search flag); CAmmoChooser
   (WeaponChooser.obj, -432); CScreenJoin's server entry (+36);
@@ -722,9 +715,9 @@ Class layouts and save/load against retail, in both game DLLs (branch
   CWeapons::AddWeapon/AddAmmoBox, CPlayerObj::HandleWeaponFireMessage,
   ScmdServer's option messages). CTO2PlayerStats::Load now re-adds the
   keys to the HUD; AttackGrenadeThrowOffset is read but not yet used
-  (CAIHumanStrategyGrenadeThrow::Update 0x10055f30, the game agent's).
+  (CAIHumanStrategyGrenadeThrow::Update 0x10055f30, package 4's).
 
-- **Round 2** (branch `layouts`, after master's merge of round 1):
+- **Second pass**:
   - Done: CSearchable/SearchProp set only USRFLG_CAN_ACTIVATE; MISSION's
     NumSecrets (0xf1c) and the end-mission screen's secrets line
     (CScreenEndMission 0x7ac); ClientMultiplayerMgr's public-address flag
@@ -733,7 +726,7 @@ Class layouts and save/load against retail, in both game DLLs (branch
     static piece-id helper (0x10062ec0); PickupItem's all-objects-created
     flag (0xbd).
   - CShell sizes: every class allocated with operator new (53) has
-    retail's size but CScreenJoin (the cshell agent's). The per-class
+    retail's size but CScreenJoin (8c, cshell). The per-class
     constructor store sets (217 RTTI classes) differ only where adjacent
     bank allocators merge in the scan, and in CSoundButeMgr's index table
     (a map's comparator byte at 0x11bc in retail; same size).
@@ -751,21 +744,21 @@ Class layouts and save/load against retail, in both game DLLs (branch
     Save/Load slots are retail's (AIVolumeJunction's two only pair
     crosswise, being byte-identical twins).
   - String tables (pointer runs of four or more strings, both DLLs): the
-    only difference left was the AI sound table's OrderedCover (the game
-    agent's fix, now merged). CShell's tables all match.
+    only difference left was the AI sound table's OrderedCover (now
+    fixed). CShell's tables all match.
   - Left: ScmdServer's list-game-options reply (the dedicated server
     app's protocol) per game type; CTO2PlayerStats and the enum checks for
     message IDs and commands that have no string table (none seen to
     differ in the mixed joins).
-  - Wrong callees callcheck found (not save/load, for the function
-    agents): AIGoalSniper::HandleNameValuePair calls FindPlayer where
+  - Wrong callees callcheck found (not in save/load, so outside this
+    section): AIGoalSniper::HandleNameValuePair calls FindPlayer where
     retail calls 0x100ab580; CAIHuman::DestroyArmor's base call;
     CPlayerAttachments::ResetAllWeapons calls CWeapons::Reset where retail
     calls 0x10165ed0; TrackedNodeControlFn calls MatMul3x3 where retail
     calls MatMul3Tx3 (both DLLs); ~CCredit and ~CIntelItemList call Term and
     Clear where retail calls a shared 0x101026f0.
 
-- **Round 3** (branch `layouts`):
+- **Third pass**:
   - Admin (SCMD) messages: the list-game-options reply was checked case by
     case against retail's writer (Object 0x101367f0's jump table): DM, TDM,
     Doomsday, Demolition and coop write what ours writes; ScmdConsole (the
@@ -798,7 +791,7 @@ Class layouts and save/load against retail, in both game DLLs (branch
     (inside the SecuROM pages, not comparable); the remaining ICF-folded
     dtors and small helpers (both images).
   - HUDScores' new bool (cshell's) is at retail's 0x1cf5.
-- Round 4 (stopped here):
+- **Fourth pass**:
   - Engine PCH, continued: Lib_UI precompiles cui.h (cuibase.cpp makes
     it, every file force-includes it), and twelve more D3DRender files
     precompile precompile.h (renderlight.cpp makes it). Lithtech.exe
@@ -815,15 +808,8 @@ Class layouts and save/load against retail, in both game DLLs (branch
     loses 18 identicals.
   - The CLiteObjectMgr/CSoundButeMgr comparator byte is left in both.
     Both ways of reproducing it cost identicals elsewhere.
-  - Not started:
-    - callcheck over the engine images (first pass: 31 WRONG in
-      Lithtech, most of them template families; real ones include
-      dsi_ClientSleep from clientmgr, at 0x4275a0 in retail, and
-      d3d_DrawGlowModels' FlushShadows);
-    - the engine nears (Lithtech 65, server 15);
-    - the remaining engine unplaced (Lib_UI's leftovers, ltmem, RezMgr,
-      Lib_ILTSound, bdefs.obj's set, folded dtors);
-    - CSnowFXAirspace's 0x60 check.
+  - Still to do: CSnowFXAirspace's 0x60 check. The engine's callcheck,
+    nears and unplaced rows are in package 6 (engine).
 
 ### 5. gamespy
 
@@ -838,12 +824,10 @@ retail's order.
   defined only when building the DLL. The virtual functions are in the
   retail vtables' order, their argument lists from the retail code; names
   follow FEAR's later use of these interfaces where one exists. Retail's
-  game DLLs pass game type 1 (`eGameSpyGameType_Retail`). The `game`
-  package links CShell.dll and Object.lto against a stopgap import library
-  made from the retail export table; at merge it switches to
-  `src/Game/built/Final/libs/GameSpy/GameSpy.lib` and this header (add
-  `Game/Libs/GameSpy` to its include path; the header needs only
-  `<string>`; the import library's names are the retail ones).
+  game DLLs pass game type 1 (`eGameSpyGameType_Retail`). CShell.dll and
+  Object.lto link `src/Game/built/Final/libs/GameSpy/GameSpy.lib` and use
+  this header (the header needs only `<string>`; the import library's
+  names are the retail ones).
 - **Layout of the image**: Monolith's code 0x10001000..0x10006390
   (GameSpyBrowser, GameSpyCommon -- each build's gamenames, secret keys
   and product ids --, GameSpyPatchInfo, GameSpyServer, Ping), then the
@@ -952,7 +936,7 @@ error tags, `ILTModel::GetModelOBBCopy`, `reallyclose_far`.
 
 **Libraries shared with the game.** `src/libs/stdlith`, `lith` and `zlib`
 are the game package's (NOLF2's source release), taken as the game
-branch had them, so that the two merge cleanly, with two changes VC .NET
+package had them, so that the two stay the same, with two changes VC .NET
 2003 needs: lith's `dprintf.cpp` enumerators get the 2006 tree's
 `DPRINTF_` prefix (the Platform SDK's WinIoCtl.h defines `Unknown`), and
 zlib is there because stdlith's `compressedio.cpp` includes it (without
@@ -977,7 +961,8 @@ and `/nodefaultlib:libci.lib` (d3dx8.lib asks for VC6's iostreams).
 
 **SecuROM.** `ext/tools/demoimports.py` (now per game; `cjack` is picked by
 the retail engine's sha256) uses the single-player demo's engine
-(`ext/rez/demos/contractjack_demo_sp.exe`, 2003-10-10, unprotected; Rich
+(`demos/contractjack_demo_sp.exe` in the rez reference repository,
+2003-10-10, unprotected; Rich
 header, `.rdata` and `.data` sizes and addresses identical to retail's):
 `progress/engine/Lithtech-iat-calls.csv` names the import of each of
 retail's 1,088 redirected calls (35 SecuROM slots in `.obfzv`; 1,039
@@ -999,9 +984,9 @@ CClientMgr's 2006-tree members and resource-tree vector; the world
 shaders' shared draw range and per-world sections; the collision,
 attachment and binding changes; the UDP driver (the 2006 one on the 2002
 locks: pause handshake, OpenSocket, bandwidth periods, the unguaranteed
-drop rate); the unguaranteed-data protocol (below). Helper agents read
-the retail code module by module and wrote the analyses these came from;
-the reports' open questions are listed below.
+drop rate); the unguaranteed-data protocol (below). These came from a
+read of the retail code, module by module; its open questions are
+listed below.
 
 **SDK changes the game must follow** (`src/Engine/sdk/inc`, shared with
 package 4; not additive, because CJ's own SDK had them):
@@ -1023,7 +1008,7 @@ package 4; not additive, because CJ's own SDK had them):
   m_TCPAddress (the client joins on that socket unless it is -1; our
   constructor sets -1, which the game's inline copy should check).
 
-**Round 2** (on master's 07d9301): the render world's occlusion and
+**The render world and the libraries.** The render world's occlusion and
 flush-on-draw paths (BindAll, GetAABBVisibility, FlushShaders, the
 early-out-visible subtree path), the twelve shader Flush instances and
 the shaders' template members (Lock, AddSection, InitRenderBlocks,
@@ -1033,7 +1018,7 @@ RETAIL_BUGS.md, fixed under CJACKSRC_MODERN as MODERN.md EN-1); batch breaks
 after lit render blocks; the player mover's blocker collision through
 WorldPolys; the engine's ltmem (ltmemstats/ltmemtrack/ltmemheap of the
 2006 tree, library /Ox /GF, SndDrv.dll unchanged at 225); StdLith and Lith
-without /GX (the game branch's same change); render blocks through
+without /GX (the game package's same change); render blocks through
 g_Device.m_pRenderWorld, CJ's sky bounds, model-piece sorting by pointer
 with std::sort, shadow queueing with a weighted tween slot, render style
 loading in CJ's file layout (a render pass's Direct3D data without the
@@ -1041,16 +1026,15 @@ structure's padding), the back-buffer sync under LockableBackBuffer, ATI's
 MultiPassLightMatch/Use0WeightsForDisable, WM_FONTCHANGE broadcasts.
 **SDK change for the game:** `ltbasedefs.h`'s LTStrCat returns at once
 when `destBytes` is 0, but only under DIRECTENGINE_COMPILE or __D3DREND
-(the engine's projects); worth trying in the game's code too (round 3
-replaced round 2's `__forceinline`, which retail's out-of-line copy at
+(the engine's projects); worth trying in the game's code too (this
+replaced an earlier `__forceinline`, which retail's out-of-line copy at
 0x419760 disproved).
 
-**Round 3** (on master's 239fb1d): `ext/tools/demoimports.py` maps SecuROM's
+**SecuROM's direct calls.** `ext/tools/demoimports.py` maps SecuROM's
 91 import calls rewritten as a direct call into a `.rjes` dispatcher plus
 a junk byte, and `ext/tools/progress.py` scores against every mapped site put
 back as `ff 15 <slot>` (the Lithtech.exe target's `iat_calls`), so
-RunClientApp and the like can match (tools commits on the tools clone's
-master: demoimports, then progress). Then CJ's forms of
+RunClientApp and the like can match. Then CJ's forms of
 d3d_BlitToScreen3D (NOLF2's old whole-tile blit, no m_bUseOld in
 BlitRequest), the D3D format tables (W11V11U10), RunClientApp's window
 icons, ps_UpdateParticleBoundingBox, FillPacketFromInfo's new-object
@@ -1059,7 +1043,7 @@ manager (no COM set-up in its thread). Retail bugs listed and fixed under
 CJACKSRC_MODERN: ShowVersionInfo calls a NULL GetVersionInfoExt (EN-3), the
 music thread's handle leaks (EN-4), a failed transition segment crashes
 (EN-5); client.cpp's NOLF2SRC_MODERN blocks are CJACKSRC_MODERN (EN-2).
-**The game against the engine** (master's game DLLs built with this
+**The game against the engine** (the game DLLs built with this
 engine): every interface holder the game's DLLs define is implemented by
 the engine or a game DLL (ILTModelClient through `implements_also`), with
 the same versions; every ILTClient/ILTServer function pointer is set but
@@ -1070,74 +1054,70 @@ ILTMath.Default, which retail does not have (CLTClient::Math, still to be
 looked at). Note: out/exp/try.sh compiling kernel's de_file.cpp alone
 makes cl.exe spin (the full build is fine).
 
-**Round 4** (on round 3's b0c77a8): **ILTClient has a slot the SDK
-lacked.** Retail's CLTClient vtable (0x54b728, 94 entries) has a virtual
-between AddParticle and StartQuery (0x409070: the "internet" driver's
-UDP socket into `*phSocket`, LT_OK or LT_NOTFOUND), and no Math(); there
-is no ILTMath.Default holder either. `iltclient.h` gains
-`GetUDPSocket(uint32 *phSocket)` there (our name), and clientde_impl.cpp
-drops CLTClient::Math and its ILTMath holder. **For the game package:**
-every ILTClient virtual after AddParticle (IsLocalToServer,
+**ILTClient has a slot the SDK lacked.** Retail's CLTClient vtable
+(0x54b728, 94 entries) has a virtual between AddParticle and StartQuery
+(0x409070: the "internet" driver's UDP socket into `*phSocket`, LT_OK or
+LT_NOTFOUND), and no Math(); there is no ILTMath.Default holder either.
+`iltclient.h` gains `GetUDPSocket(uint32 *phSocket)` there (our name), and
+clientde_impl.cpp drops CLTClient::Math and its ILTMath holder. **For the
+game package:** every ILTClient virtual after AddParticle (IsLocalToServer,
 Get/SetLightGroupColor, SetOccluderEnabled, SetTextureEffectVar,
 GetSpriteControl, SetCanvasFn/Radius, GetMaxRadiusInPoly and the query
-calls) sat 4 bytes short in the game's calls until now (retail CShell
-calls SetLightGroupColor through +0x150); a rebuild picks the new
-offsets up. The game does not ask for ILTMath and should not: CJ's
-engine has no such interface. Also matched: CPixelShaderMgr's
-InstallPixelShader/FreeShader/destructor (indexing the array each
-time), COccludee::SplitPlane/SplitPlane2D (every outline is split, the
-fear tree's goto left after the first) and COccluder::Occlude/Occlude2D
-(resize(0), the 2D AABB early-out), d3d_OptimizeSurface (every tile but
-the first loses a pixel), CClientMgr::Render (retail 0x40f080; no
-DrawPrim camera around RenderScene), CD3DDrawPrim::DrawPrim for POLYG4
-and POLYF4 (only the last draw's result checked),
-CServerEvent::DecrementRefCount (dl_RemoveAt per node), and
-BuildDeviceList's Intel rule (an Intel adapter whose caps deny hardware
-T&L still gets it unless it is one of eight listed parts), which leaves
-BuildDeviceList size-exact with four stack slots swapped. Then, from the
-size-exact and near list: StartGameRequest's constructor sets m_hSocket
+calls) sat 4 bytes short in the game's calls until now (retail CShell calls
+SetLightGroupColor through +0x150); a rebuild picks the new offsets up. The
+game does not ask for ILTMath and should not: CJ's engine has no such
+interface. Also matched: CPixelShaderMgr's
+InstallPixelShader/FreeShader/destructor (indexing the array each time),
+COccludee::SplitPlane/SplitPlane2D (every outline is split, the fear tree's
+goto left after the first) and COccluder::Occlude/Occlude2D (resize(0), the
+2D AABB early-out), d3d_OptimizeSurface (every tile but the first loses a
+pixel), CClientMgr::Render (retail 0x40f080; no DrawPrim camera around
+RenderScene), CD3DDrawPrim::DrawPrim for POLYG4 and POLYF4 (only the last
+draw's result checked), CServerEvent::DecrementRefCount (dl_RemoveAt per
+node), and BuildDeviceList's Intel rule (an Intel adapter whose caps deny
+hardware T&L still gets it unless it is one of eight listed parts), which
+leaves BuildDeviceList size-exact with four stack slots swapped. Then, from
+the size-exact and near list: StartGameRequest's constructor sets m_hSocket
 last (an SDK change the game's inline copies pick up), StartupLocal
-transfers the net driver before the resources, StartShell's ConnectTCP
-flag goes through a local, WriteUnguaranteedDataWithAttachments takes
+transfers the net driver before the resources, StartShell's ConnectTCP flag
+goes through a local, WriteUnguaranteedDataWithAttachments takes
 WriteUnguaranteedInfo's argument order, UpdateSendTimeWithAttachments
-indexes the object info per store, WriteObjectRemoves keeps 32
-change-flag bits, dalloc returns NULL for size 0 again (CJ kept the check
-the fear tree dropped), CollideWithPoly, SetStreamSources (streams, then
-the unchecked indices) and DrawAggregateShader (resize(0)). The nears
-list paired UpdateSendTimeWithAttachments with heap code at 0x4a03b0 and
-0x1005e930; its real homes are 0x45fe20 and 0x10030640.
+indexes the object info per store, WriteObjectRemoves keeps 32 change-flag
+bits, dalloc returns NULL for size 0 again (CJ kept the check the fear tree
+dropped), CollideWithPoly, SetStreamSources (streams, then the unchecked
+indices) and DrawAggregateShader (resize(0)). The nears list paired
+UpdateSendTimeWithAttachments with heap code at 0x4a03b0 and 0x1005e930; its
+real homes are 0x45fe20 and 0x10030640.
 
-**Round 5** (on master's 412c3e7): **the SDK interfaces against
-retail, slot by slot.** Every engine table the game reaches through the
-SDK was compared with the shipped one, slot by slot (the placed function
-at each slot, or the slot's code with its calls mapped through the
-placements where small functions share a shape): ILTClient (94),
+**The SDK interfaces against retail, slot by slot.** Every engine table the
+game reaches through the SDK was compared with the shipped one, slot by slot
+(the placed function at each slot, or the slot's code with its calls mapped
+through the placements where small functions share a shape): ILTClient (94),
 ILTServer (78, in Lithtech.exe and server.dll), ILTCommon, ILTModel,
-ILTPhysics, ILTTransform, ILTSoundMgr (client and server),
-ILTDrawPrim, ILTTexInterface, ILTFontManager, ILTWidgetManager,
-ILTCursor (retail's table at 0x5548d8, after the cursor instance's three
-slots), ILTBenchmarkMgr, ILTDirectMusicMgr, ILTVideoMgr, the message
-classes, SpriteControl, the CUI fonts, poly strings and widgets, and
-ICommandLineArgs. All agree. The interface getters (slots 1-5 and 49-56
-of ILTClient) were checked through the holders' names ("ILTDrawPrim.
-Default" and so on) beside each global. ILTClient's and ILTServer's
-function-pointer members sit at retail's offsets too (all 129 and 106
-stores of InitFunctionPointers / SetupFunctionPointers, at 0x40bcd0 and
-0x1003d3d0). One signature differs: **GetParticleBlockersInAABB** takes
-`(pos, dims, uint32* pIndices, uint32& nNumIndices)` in CJ (NULL to
-count; CShell's snow airspace calls it twice, 0x100f01ed). The SDK has
-that form now, with `GetParticleBlockersInAABBList` as an inline helper
-for the old vector form, and **SnowFX.cpp** (game package) makes CJ's
-two calls; dropping every mention of `std::vector<uint32>` from
-iltclient.h moved a scheduling choice in Object.lto's
-CAIGoalMgr::HandleCommand (its stdafx.h includes the header), which the
-helper restores. Also: ltmem without /GX (LTMemHeapInit inlines the
-group Init; CLilFixedHeapGroup::Term matches; SndDrv.dll unchanged),
-CWorldParticleBlockerData::GetBlockersInAABB, si_SetObjectPos (moves only
-on a change of position), and `ext/tools/fndiff.py` reads `--end` as decimal
-or `+size` as well as hex (tools clone commit 0f87cb5).
+ILTPhysics, ILTTransform, ILTSoundMgr (client and server), ILTDrawPrim,
+ILTTexInterface, ILTFontManager, ILTWidgetManager, ILTCursor (retail's table
+at 0x5548d8, after the cursor instance's three slots), ILTBenchmarkMgr,
+ILTDirectMusicMgr, ILTVideoMgr, the message classes, SpriteControl, the CUI
+fonts, poly strings and widgets, and ICommandLineArgs. All agree. The
+interface getters (slots 1-5 and 49-56 of ILTClient) were checked through
+the holders' names ("ILTDrawPrim. Default" and so on) beside each global.
+ILTClient's and ILTServer's function-pointer members sit at retail's offsets
+too (all 129 and 106 stores of InitFunctionPointers / SetupFunctionPointers,
+at 0x40bcd0 and 0x1003d3d0). One signature differs:
+**GetParticleBlockersInAABB** takes `(pos, dims, uint32* pIndices, uint32&
+nNumIndices)` in CJ (NULL to count; CShell's snow airspace calls it twice,
+0x100f01ed). The SDK has that form now, with `GetParticleBlockersInAABBList`
+as an inline helper for the old vector form, and **SnowFX.cpp** (game
+package) makes CJ's two calls; dropping every mention of
+`std::vector<uint32>` from iltclient.h moved a scheduling choice in
+Object.lto's CAIGoalMgr::HandleCommand (its stdafx.h includes the header),
+which the helper restores. Also: ltmem without /GX (LTMemHeapInit inlines
+the group Init; CLilFixedHeapGroup::Term matches; SndDrv.dll unchanged),
+CWorldParticleBlockerData::GetBlockersInAABB, si_SetObjectPos (moves only on
+a change of position), and `ext/tools/fndiff.py` reads `--end` as decimal or
+`+size` as well as hex.
 
-**Round 6** (on master's 0b58af7). **The unplaced functions** (1,312 in
+**The unplaced functions** (1,312 in
 Lithtech.exe, 451 in server.dll) were mostly not code to write: about
 1,100 are the five per-file initializers of math_phys.h's float
 constants (`PI_2`, `RADIANS_PER_DEGREE`...), which the shipped engine has
@@ -1168,7 +1148,7 @@ colours (EN-6), SoundSys calls Term through a null driver (EN-7),
 DrawPrim's viewport of undefined size (EN-8); EN-9 keeps the screen's
 aspect for the player-view model.
 
-**Round 7** (on master's 680b56c). The unwritten rows: Lithtech.exe 19 ->
+**The unwritten rows**: Lithtech.exe 19 ->
 3, server.dll 7 -> 2. Most were enumeration artefacts: CClassMgr's six
 empty tick functions, the `free` thunks and two getters enumerated as
 one row each (`progress/extent-splits.csv`), operand bytes inside static
@@ -1197,7 +1177,7 @@ mismatches. **GameSpy.dll's 6 nears** are block layout and register
 choices (IsValidKeyName's early return, ToWideString's lea/shl,
 SBCallback keeping its bool on the stack); tried, not found.
 
-**Where it stands / next** (stopped here: score recorded at
+**Where it stands / next** (score recorded at
 `Lithtech.exe` 6,878 identical, 96.2%; `server.dll` 2,741, 96.3%;
 SndDrv.dll 225) (breadth first, per module, with `ext/tools/fndiff.py`,
 `o2gap.py`, `vtabcheck.py`, `uncovered.py`; `progress.py --nears=<target>`
@@ -1219,10 +1199,10 @@ missed starts into extent-splits.csv):
   CreateDevice, BuildFontTable, MoveAttachment, LoadPixelShader,
   SetObjectFlags, sm_AllocateID, SendAllObjectsUnguaranteed,
   SetTransformMode, ps_UpdateParticleBoundingBox;
-- the textured lightmap sections have no constructors now (round 2);
+- the textured lightmap sections have no constructors now;
   watch the modern build for code that relied on them.
 
-**Round 8** (branch `engine3`, on master's e363f5d):
+**Rotation, the unwritten rows and the math_phys sets.**
 - **Rotation check.** callcheck over both engine images: server.dll has
   no WRONG call; Lithtech.exe's are the ICF-folded template families,
   dsi_ClientSleep (SecuROM's Sleep, a false alarm) and
@@ -1244,7 +1224,7 @@ missed starts into extent-splits.csv):
   unwritten, 333 unplaced; server.dll 2,745, 0, 28.
 - **Where retail's math_phys sets are.** Aligning the initializer
   sections (holders, strings, the five-function PI sets) and the .data
-  each set writes corrects round 4. Retail's 53 sets in Lithtech.exe
+  each set writes corrects the earlier count. Retail's 53 sets in Lithtech.exe
   are: five in the main project (ltmodule, ltobjref, world_blind_object_data,
   icommandlineargs, server_iltmodel; ltobjref's set writes 0x5880ac..
   0x5880c8 around its ILTServer holder at 0x5880b4), ltmem's four and
@@ -1262,15 +1242,15 @@ missed starts into extent-splits.csv):
   shows no set there, so it was precompiled, but ours then loses three
   identicals (CLTDMLoader's constructor inlines differently), so it is
   our one surplus set.
-- **Unreadable code** (`unreadable` in progress/targets.py, tools'
-  progress.py): Lithtech.exe's .text$x funclets (0x538c00..0x539a80) and
-  Lib_Lith's basehash.obj and virtlist.obj (0x5380b0..0x538414, linked
-  after D3DX) lie in the SecuROM pages. The demo's plaintext has all 14
-  of those functions byte for byte as ours. Ours are listed `encrypted`,
-  not unplaced. The ehhandlers had been paired as nears with math_phys
-  initializers of their size; three of those initializers' rows were
-  split at operand bytes (screen-exclude), four merged rows of tiny
-  functions are split (extent-splits).
+- **Unreadable code** (`unreadable` in progress/targets.py,
+  ext/tools/progress.py): Lithtech.exe's .text$x funclets
+  (0x538c00..0x539a80) and Lib_Lith's basehash.obj and virtlist.obj
+  (0x5380b0..0x538414, linked after D3DX) lie in the SecuROM pages. The
+  demo's plaintext has all 14 of those functions byte for byte as ours. Ours
+  are listed `encrypted`, not unplaced. The ehhandlers had been paired as
+  nears with math_phys initializers of their size; three of those
+  initializers' rows were split at operand bytes (screen-exclude), four
+  merged rows of tiny functions are split (extent-splits).
 - Removed what retail does not have: d3d_VectorToRGB (3d_ops.obj keeps
   six functions, no /Gy) and ltlibraryloader.cpp (nothing calls
   LTLibraryLoader; none of its shapes is in the image).
@@ -1286,7 +1266,7 @@ missed starts into extent-splits.csv):
   bytes that name it, after checking that a `ret` or padding precedes it.
   Found by searching every unplaced short function's masked bytes
   at 16-byte boundaries that are not row starts.
-- **Stopped here** (engine3, after merging integ 997a58f): Lithtech.exe
+- **Score after the hidden starts**: Lithtech.exe
   6,885 identical, 0 unwritten, 43 unplaced; server.dll 2,745, 0, 20.
   Left: the one surplus math_phys set (ltdirectmusicloader, see above);
   LoadLightGroup's push_front (retail inlines it in the exe's copy);
@@ -1296,7 +1276,7 @@ missed starts into extent-splits.csv):
   CClassMgr tick stubs, gr_InterpolateRotation (a 5-byte jmp thunk) and
   CLTServer's getters. Then the engine nears (Lithtech 50, server 12).
 
-**Round 9** (branch `engine3`, after merging integ 40aadc4):
+**The engine nears.**
 - **The nears, callees and constants first.** Every near's call
   sequence was compared with retail's (retail targets named through the
   exematch placements; import calls checked by hand) and its immediates
@@ -1332,7 +1312,7 @@ missed starts into extent-splits.csv):
   udp_GetMaxPossiblePort and an empty function after it, two lthread
   members) split as Lithtech.exe's were; CLTServer's constructor in
   Lithtech.exe had a row inside it (screen-exclude).
-- **Stopped here.** Lithtech.exe 6,892 identical, 0 unwritten, 42
+- **Score**: Lithtech.exe 6,892 identical, 0 unwritten, 42
   unplaced; server.dll 2,746, 0, 10. The unplaced left are shapes with no
   hidden retail copy to name: the one surplus math_phys set
   (ltdirectmusicloader), LoadLightGroup's push_front, initializer and
@@ -1342,7 +1322,7 @@ missed starts into extent-splits.csv):
   jump targets. The nears left are register, scheduling and frame-size
   differences, and SupportsGlowShader's block order.
 
-**Round 10** (branch `engine3`, on integ 50a3340; stopped here):
+**The small functions and the identical functions' data.**
 - **The "small" functions' operands.** For every small pairing, each
   relocated operand was read in both linked images and checked against a
   map of our targets to retail's built from the identical functions, and
@@ -1458,13 +1438,12 @@ NOLF2's file order. Recorded: the launcher 284 of 344 functions identical (98.9%
   build/playtest-play.txt is the single-player script: to the main menu,
   the first level, a little play, F6 quicksave, F9 quickload (with the
   "This will end your current game" confirmation), shots.
-- Results on master 861c30e (engine round 5) plus this branch (and on
-  6b59e7b, engine round 4, before it): the game
+- Results on master 861c30e (and on 6b59e7b before it): the game
   runs to the main menu, loads M01S01 (its briefing), plays, quicksaves
   and quickloads to the saved position. The control is our Lithtech.exe
   and server.dll with retail's game DLLs (from GameDLL.rez, no `custom`):
-  it does the same script identically since round 4 (before it, the
-  missing ILTClient slot crashed it in its first frames). The retail
+  it does the same script identically since the ILTClient slot fix
+  (before it, the missing slot crashed it in its first frames). The retail
   Lithtech.exe refuses to run (SecuROM: "No CD-ROM drive found").
 - Fixed here: `CNetMgr::GetLocalIpAddress` returned the driver's bool as
   an LTRESULT, so `GetTcpIpAddress` said LT_ERROR on success and the
@@ -1494,7 +1473,7 @@ NOLF2's file order. Recorded: the launcher 284 of 344 functions identical (98.9%
     WaitForClient and its world is loaded, but it has no client object and
     its player state stays PS_UNKNOWN, so `CPlayerMgr::IsPlayerInWorld`
     never holds; both processes run normally (winedbg). The same on
-    master 861c30e (engine round 5).
+    master 861c30e.
   - retail's client DLLs (from Update_v1x1.rez/GameDLL.rez) on our engine
     against our server and Object.lto: first "Unable to join because the
     game server is a different version" -- NOLF2's GAME_HANDSHAKE_VER 1.3;
@@ -1531,13 +1510,14 @@ NOLF2's file order. Recorded: the launcher 284 of 344 functions identical (98.9%
   "CJ v1.1" (VersionMgr), so retail's ScreenMain shows it without its
   "CJ " and its mod name is "Retail" with no mod (the string "Retail" is
   next to "host"/"join" in CShell.dll's data); ours shows "CJ v1.1 - ".
-- On master 5dd804d (the game's join fixes, engine round 7) with mptest's
+- On master 5dd804d (the game's join fixes) with mptest's
   CD key: all three combinations join DE_Island and play (the client in
   the level with its HUD and weapon): ours against ours, retail's client
   DLLs on our engine against our server, ours against retail's server.
 - The control for multiplayer is Contract J.A.C.K.'s multiplayer demo
-  (ext/rez/demos/contractjack_demo_mp.exe: `ext/rez/tools/sfxcab.py`, then
-  `ext/rez/tools/unshield/unshield x` on its data1.cab; Program_Files and
+  (`demos/contractjack_demo_mp.exe` in the rez reference repository: its
+  `tools/sfxcab.py`, then its `tools/unshield/unshield x` on data1.cab;
+  Program_Files and
   System_Files as the game directory, `-rez Game.rez`, MPTEST_MISSION=0):
   its own engine, server and game DLLs host DE_Italy and the client joins
   and plays it, in the same mptest run -- the harness and Wine are not
@@ -1559,7 +1539,7 @@ Compared screen by screen under Wine (out/tour scripts for build/playtest.sh,
 `mclick` on menu items) against the control: our engine with retail's game
 DLLs.
 
-- Fixed (branch `ui`): the main menu (no LAN item, no game type list, the
+- Fixed: the main menu (no LAN item, no game type list, the
   version text "v1.1 - Retail" from CVersionMgr::GetDisplayVersion and the
   literal mod name "Retail"); the fonts' space width (SetDefCharWidth, so
   the briefing wraps as retail's); the multiplayer missions file, written
@@ -1585,8 +1565,7 @@ DLLs.
   on one recorded function (sub_100c9030, a join callback that only
   matched our host screen's because the old ID coincided) and on CShell's
   unwritten count (175 to 192, ScreenJoinLAN and ScreenPlayerSkills
-  leaving the project). Not committed: it needs ACCEPT_LOSSES or a
-  coordinator's decision.
+  leaving the project). 8c then made the change.
 - **For the game package**: retail's multiplayer screen is Contract
   J.A.C.K.'s own (Player setup, CD Key, Join, Host; CShell.dll
   0x100d3xxx); ours is NOLF2's and crashes in CScreenMulti::Update (its
@@ -1598,7 +1577,7 @@ DLLs.
 
 ### 8c. cshell (CShell.dll's Contract J.A.C.K. screens)
 
-Round 1 (branch `cshell`), the items 8b leaves open:
+The items 8b leaves open:
 
 - The screen and command enums are retail's: no JOIN_LAN, no
   PLAYER_SKILLS, HOST_DEMOLITION_OPTIONS after HOST_TDM_OPTIONS
@@ -1686,7 +1665,7 @@ Round 1 (branch `cshell`), the items 8b leaves open:
   the next update). CTO2GameClientShell::ProcessPacket hands packets to
   the browser (0x100fa150); CInterfaceMgr::LoadFailed shows "server
   full" for LT_REJECTED (0x10063960). Shared/NetDefs.cpp gained
-  "Demolition" (as the game branch's).
+  "Demolition" (as the game package has it).
 - Tested by hand (a scratch copy of mptest.sh clicking through the
   menus on a private docker network): the server is listed, its details
   show, and Join game enters it -- **once the server shares its socket
@@ -1694,9 +1673,9 @@ Round 1 (branch `cshell`), the items 8b leaves open:
   g_pLTServer->GetUDPSocket (ILTServer vtable 0x118) into
   StartupInfo::m_hSocket and fails without it; ours passes 0, so
   GameSpy answers on port+1 and the join goes there. That is the game
-  package's (ObjectDLL/GameServerShell.cpp). Other agents' test servers
-  on the default docker bridge show in the LAN list.
-- Unwritten rows, round 2 (61 -> 32): rows the enumerator split inside a
+  package's (ObjectDLL/GameServerShell.cpp). Other test servers on the
+  default docker bridge also show in the LAN list.
+- Unwritten rows (61 -> 32): rows the enumerator split inside a
   function are in progress/CShell-screen-exclude.csv (each cites its
   container) and missed starts in extent-splits.csv; functions retail
   keeps though nothing calls them are linked in with /include pragmas
@@ -1711,7 +1690,7 @@ Round 1 (branch `cshell`), the items 8b leaves open:
   SetupSavedLevel for saves); +join's +publicserver; LauncherServerApp
   starting ContractJackServer.exe; SetupServerHost's Demolition case and
   bandwidth limit; CSnowFX's on/off message (m_bFromTop is not used yet).
-- Round 3 (32 -> 21): the weapon's heat per shot and the recoil as the
+- Unwritten rows (32 -> 21): the weapon's heat per shot and the recoil as the
   firing perturb; IsCarryingHeavyObject from the chassis attributes; the
   lean ray's filter; CWeaponFX::CreateBeamFX; SharedMovement in the
   client ("Vehicle", as retail's tables); the player setup screen's
@@ -1743,7 +1722,7 @@ Round 1 (branch `cshell`), the items 8b leaves open:
   retail's. So the fix is our Object.lto's per-frame cost on the server
   side, not CShell's input code.
 
-- Round 4 (21 -> 9): CMissionMgr's world names as std::string, fresh
+- Unwritten rows (21 -> 9): CMissionMgr's world names as std::string, fresh
   StartGameRequests, DeleteGameSpyBrowsers for the host, the multiplayer
   update under the menus (CPlayerMgr::UpdateUnderMenus,
   CGameClientShell::UpdateEffectsNoRender), the time bomb's
@@ -1755,7 +1734,7 @@ Round 1 (branch `cshell`), the items 8b leaves open:
   0x10063ee0, SetupSavedLevel 0x10088810). Next: those, then the
   unplaced functions.
 
-- Round 5, the nears (branch `cshell`), rotation first. Method: every
+- The nears, rotation first. Method: every
   near's call sequence against retail's (`ext/tools/callseq.py`; 56 differed),
   then a register-masked diff of each rotation-related near. Logic fixed:
   CMoveMgr::Update/UpdatePlayerAnimation were cross-paired by size; retail
@@ -1783,7 +1762,7 @@ Round 1 (branch `cshell`), the items 8b leaves open:
   UpdateVehicleMotion (the accel and decel branches' order, two vector
   operators out of line), UpdatePlayerInfo (one store), AutoTargetFilterFn
   (the exit block).
-- Round 6 (branch `cshell`): the rest of the call-sequence list. Fixed:
+- The rest of the call-sequence list. Fixed:
   the weapon interface's slots 34-36 are IsMeleeWeapon, IsGriefWeapon (the
   ammo's damage type a grief type, 0x10029c00), IsFireButtonDown,
   GetShellEjectPos: Contract J.A.C.K. has no WeaponNeedsCrosshair, so
@@ -1808,7 +1787,7 @@ Round 1 (branch `cshell`), the items 8b leaves open:
   layout), HUDCarrying's KeyIcon copies, UpdateNatNegotiation (ntohs).
   The ScreenJoin sort helpers are a pairing tangle. UpdateTeam's else
   branch is a row of its own (0x100f8d29).
-- Round 7 (branch `cshell`): the nears by byte delta. Logic fixed:
+- The nears by byte delta. Logic fixed:
   ChangeWeapon (CanChangeToWeapon always asked; the ammo change decided by
   the ammo it would change to, not the one asked for); the disconnect
   event reports any disconnection not asked for (not only a remote
@@ -1829,7 +1808,7 @@ Round 1 (branch `cshell`), the items 8b leaves open:
   (its BombTimer copy is 8-byte aligned in ours), CSoundButeMgr's
   constructor, the ButeMgr library's constructor and AddCharacter
   (library code, not looked at).
-- Round 8 (branch `cshell`): the nears not yet looked at, libraries
+- The nears not yet looked at, libraries
   included. Fixed: an edit field takes no leading space (LTGUIMgr's
   AddCharacter); every ButeMgr build clears its attribute file name at the
   end of its constructor (Object.lto's too); the Doomsday piece messages
@@ -1843,18 +1822,18 @@ Round 1 (branch `cshell`), the items 8b leaves open:
   ours), ChassisButeMgr::Init and the filter functions (shared exits),
   CSoundButeMgr's constructor (the comparator byte), ScreenJoin::Build,
   ScreenMulti::HandleCallback, CreateCameraCollisionObject, the rotations
-  of round 5, the ScreenJoin sort helpers.
-- Where it stops (round 8): the remaining 116 nears are register
+  above, the ScreenJoin sort helpers.
+- Where it stops: the remaining 116 nears are register
   allocation, scheduling and block layout as far as read.
 
-### 8d. playtest coverage (branch `apps2`)
+### 8d. playtest coverage
 
 Harness: `make control` (out/cjack-control: retail's game with our
 engine), `make campaign` (build/campaign.sh: every single-player world,
 build/playtest-level.txt: into control, move, look, fire, quicksave,
 quickload; CAMPAIGN_CONTROL=cjack-control compares each world's shots),
 `make mptest MPTEST_TYPE=dm|tdm|dd|de` (the first world of each game type;
-MPTEST_WINEDBG=1 for a crash backtrace). Run on master ae759b5 + `apps2`.
+MPTEST_WINEDBG=1 for a crash backtrace). Run on master ae759b5.
 
 | What | Ours | Control | Finding, owner |
 |---|---|---|---|
@@ -1869,17 +1848,17 @@ MPTEST_WINEDBG=1 for a crash backtrace). Run on master ae759b5 + `apps2`.
 | Vehicles (M03S01, M03S02, M07S02 have PlayerVehicles) | not reached | not reached | harness: blind movement does not find them; needs a save at a vehicle (PLAYTEST_SAVES) |
 | Modern build | single-player script and mptest pass | -- | none |
 
-Stopped here: the harness is committed; next, a backtrace of the Doomsday
-crash and a vehicle save to start from.
+Still to do: a save at a vehicle to start from (the Doomsday crash is
+gone, below).
 
-**Re-run on master 527e543 and f48248e** (branch `apps3`):
+**Re-run on master 527e543 and f48248e**:
 
 | What | Ours | Control | Finding, owner |
 |---|---|---|---|
 | Single player, all 15 worlds | all load, play, save and load, no crash | same (M04S03 once NO HUD, the harness) | screenshots still diverge after the first turn (mouse look) |
-| Multiplayer dm, tdm, dd | join and play (Doomsday no longer crashes, here or for the game agent) | same | none |
+| Multiplayer dm, tdm, dd | join and play (Doomsday no longer crashes) | same | none |
 | Multiplayer Demolition (DE_Bollywood) | joins and plays (f48248e) | same | **cshell/game**: no round timer at the top of the screen (the control shows 03:04) |
-| Team setup screen (tdm, de) | never shown here: the client is put straight into the world | same | none here; the team pick is not scripted (see the report) |
+| Team setup screen (tdm, de) | never shown here: the client is put straight into the world | same | none here; the team pick is not scripted |
 | Checkpoint save (build/playtest-checkpoint.txt, M01S01's corridor) | no Checkpoint.sav, no "Checkpoint" row on the load screen (527e543) | "Saving checkpoint...", Checkpoint.sav, CheckpointSave in Save1001.ini, a "Checkpoint" row on the load screen | **game/cshell** (the server half is in f48248e: re-run) |
 | Menus (build/playtest-menus-cj.txt, world "-") | single player, difficulty, profile and its dialogs, quit: as the control | -- | none |
 | Multiplayer screen after the CD key dialog's OK | Return goes on into Player setup | stays on Multiplayer | **cshell**: the dialog's Return also reaches the screen |
@@ -1891,7 +1870,7 @@ mptest's MPTEST_WINEDBG now writes a minidump through AeDebug and reads
 its backtrace (crash.txt); it has not met a crash since (Doomsday no
 longer crashes).
 
-**Re-run on master 43d3544** (apps3, merged as 3eec59b):
+**Re-run on master 43d3544**:
 
 | What | Ours | Control | Finding, owner |
 |---|---|---|---|
@@ -1904,25 +1883,6 @@ longer crashes).
 | Join screen (build/playtest-menus-cj.txt) | crash: NULL read at CScreenJoin::Update+0 (CShell.dll loaded at 0x018B0000; 0x100bf1a0 in our map) | the server browser | **cshell** |
 | Multiplayer after the CD key dialog; Player setup | Return goes on into Player setup; no player model | stays on Multiplayer; the model shown | **cshell** |
 | Vehicles | unreachable: no console to Teleport to them (see above) | -- | **engine** (a developer console) |
-
-**Unplaced functions (ours with no shipped function placed), where the
-apps agent stopped** (master 9384c60 merged into `apps3`, the rebuild
-stopped part way: rebuild before `make progress`). The coordinator's
-decision: record per function, with evidence, in progress/ (a
-`<target>-ours-exclude.csv` and, if needed, a small neutral hook in
-progress.py on tools a22f499), and fix the real ones first.
-
-| Image | Unplaced | What they are |
-|---|---|---|
-| ContractJackServer.exe | 47 | all ButeMgr.obj's exception-handling helpers the compiler emits (`__ehhandler$...`, `$L...` unwind stubs) |
-| ClientFx.fxd | 48 | 30 clientfx.obj exit-time destructor pairs for its global banks (`_$E23`..`_$E66`: `push; call atexit` and `mov ecx, bank; jmp Term`; retail has as many of both shapes, 17 each, so likely the shape count against retail's function table); 11 initializers (ltmodule.obj, stdafx.obj, 19 bytes); 5 exception-handler helpers (lightningfx.obj); 2 real: CPlaySoundFX::SuspendedUpdate and CPlayRandomSoundFX::SuspendedUpdate (64 bytes, the same body: retail may fold them or not override) |
-| GameSpy.dll | 13 | 11 exception-handler helpers; NatNegProgressCallback and NatNegCompletedCallback (one `ret` each) |
-| SndDrv.dll | 33 | initializers and exception-handler helpers; real: CounterFinal::CountMS, LTMemTerm, CSample::~CSample, WaveFile::~WaveFile |
-| server.dll | 475 | not gone through (world_blind_object_data.obj 14, s_client.obj 11, serverde_impl.obj 10, ...) |
-| Lithtech.exe | 1,392 | not gone through (d3d_renderworld.obj 172, ...); the engine agent: mostly math_phys.h initializers |
-
-Next: for each real one, whether retail has it (inlined, folded, under
-another pairing) or not, then the exclusion file for the compiler's own.
 
 ### 11. release
 

@@ -1,13 +1,11 @@
 # The build image: Ubuntu 24.04 with its distro Wine (32-bit), Python 3, and
 # what the scripted playtest needs (Xvfb, xdotool, xwd, ImageMagick, Mesa),
-# curl, a C compiler, make and zlib (which the ext/rez/ submodule needed; no
-# step uses them now, and they stay so that the layers do not change), objdump
-# (binutils), which the reconstruction tools disassemble with, and what the
-# modern build's open-source middleware in ext/ is built with (build/ext.sh):
-# Zig, pinned to the version ext/openmiles declares -- the compiler for
-# OpenMiles, and (`zig cc`, clang with its own mingw-w64 headers and
-# libraries) the 32-bit Windows C cross-compiler for FFmpeg and our
-# binkw32.dll.
+# curl, a C compiler, make and zlib (no step uses them now; they stay so that
+# the layers do not change), objdump (binutils), which the reconstruction
+# tools disassemble with, and what the modern build's open-source middleware
+# in ext/ is built with (build/ext.sh): Zig (ZIG_VERSION below), whose
+# `zig cc` (clang with its own mingw-w64 headers and libraries) is the
+# 32-bit Windows C cross-compiler for FFmpeg and our binkw32.dll.
 #
 # The Makefile builds it as `cjacksrc-build` and runs every step in a
 # throwaway container with the checkout mounted at /repo, as the invoking
