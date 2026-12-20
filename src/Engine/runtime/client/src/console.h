@@ -42,6 +42,12 @@ void con_OnKeyPress(uint32 key);
 void con_Draw();
 void con_DrawSmall(int nLines);
 
+#ifdef CJACKSRC_MODERN
+// MODERN.md EN-10: the console has come down: clear the command line,
+// scroll to the newest text.
+void con_ModernOnOpen();
+#endif
+
 // Cycle thru the commands they've typed in...
 void con_CycleCommandsBack();
 void con_CycleCommandsForward();

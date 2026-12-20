@@ -1,0 +1,61 @@
+# playtest-console.txt -- the modern build's developer console
+# (docs/MODERN.md EN-10, CL-10), for build/playtest.sh with a world on the
+# command line (make test TEST_GAME=out/cjack-modern-release
+# TEST_WORLD='Worlds\RetailSinglePlayer\M01S01'
+# TEST_SCRIPT=build/playtest-console.txt): past the briefing until the HUD
+# is up, then the console opened with backquote over play (the game
+# pauses), a variable set, GetPos, a name completed with Tab and the names
+# listed, Up to recall a line; closed, and play goes on (a walk); then
+# Shift+Esc opens it and Esc closes it. Adapted from nolf2src's
+# ext/tools/playtest-console.txt.
+window 180
+wait 25
+shot briefing
+key space
+wait 10
+skipcine 120
+shot play
+# open it: the game pauses under it
+key grave
+wait 1
+shot console
+type MaxFPS 120
+key Return
+wait 0.5
+type getpos
+key Return
+wait 0.5
+type nosuchvariable
+key Return
+wait 0.5
+# Tab: several names start so: completed as far as they agree, and listed
+type consolefon
+key Tab
+wait 0.5
+shot completed
+key Escape
+wait 1
+key grave
+wait 1
+# Up: the last line again
+key Up
+wait 0.5
+shot recalled
+key Return
+wait 1
+shot typed
+# close it: play goes on
+key grave
+wait 2
+shot closed
+hold w 2
+shot walked
+# Shift+Esc opens it, Esc closes it
+down Shift_L
+key Escape
+up Shift_L
+wait 1
+shot shift-esc
+key Escape
+wait 2
+shot closed-again

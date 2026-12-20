@@ -56,10 +56,10 @@ compiler's choices rather than the game's logic:
 
 The modern build's changes -- widescreen, window and borderless modes,
 frame rates up to unlimited, controllers through XInput, Bink on FFmpeg,
-the speech's MP3 decoded in `SndDrv.dll`, and fixes for the retail bugs
-in `docs/RETAIL_BUGS.md` -- are listed in `docs/MODERN.md`. The release
-needs only the player's two discs: the free 1.1 update's data ships with
-it (`assets/`). `docs/PLAN.md` has the history, package by package.
+the speech's MP3 decoded in `SndDrv.dll`, a developer console (the key
+left of 1), and fixes for the retail bugs in `docs/RETAIL_BUGS.md` -- are
+listed in `docs/MODERN.md`. The release needs only the player's two discs:
+the free 1.1 update's data ships with it (`assets/`). `docs/PLAN.md` has the history, package by package.
 
 ## Documentation
 

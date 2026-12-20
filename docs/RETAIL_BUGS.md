@@ -46,7 +46,8 @@ of the view's sides (CL-51), the gimmemod and gimmegear cheats' names
 with high frame rates: the AIs slowed (EN-41), the player's run, crouch
 and jump (CL-41), the float and jump out of water (CL-42), particle and
 line systems gone dark (CL-44), aim, sparks and debris (CL-45) and the
-music's moods (GAME-40). Thirty-one in all.
+music's moods (GAME-40), and the console's
+`IsKeyDown` (EN-10). Thirty-two in all.
 
 ## Format
 
@@ -231,6 +232,32 @@ in the console crashes the game.
 
 Fixed in the modern build: src/Engine/runtime/client/src/clientde_impl.cpp
 and consolecommands.cpp, MODERN.md EN-3.
+
+### The console's keys test Ctrl whatever key they ask about
+
+Lithtech.exe 0x489b70 (CConsole::OnKeyPress) and 0x488ac0
+(CConCommandBox::OnKeyPress), src/Engine/runtime/client/src/sys/win/
+winconsole_impl.cpp. The console's `IsKeyDown(vkKey)`, inlined into both,
+does not use its argument: it always tests `VK_CONTROL`. Thus Shift+Tab
+(complete backwards) does what Ctrl+Tab does (list the matches). The
+retail game never opens its console, thus no player saw this; the
+modern build's console (MODERN.md EN-10) does open. NOLF2 has the same
+bug (nolf2src's `RETAIL_BUGS.md`).
+
+Fixed in the modern build: winconsole_impl.cpp, MODERN.md EN-10.
+
+### The console's name completion runs past the engine variables
+
+Lithtech.exe 0x41a5e0 (CClientConIterator::NextItem, src/Engine/runtime/
+client/src/consolecommands.cpp). When it walks the engine variables, it
+compares the *command* index (`m_iCommandIndex`) with the number of
+engine variables, not the engine variable index. Thus the walk stops only
+when `Get` finds nothing after the end of the table. The iterator also
+has no `End` or `PrevItem`, thus completing backwards finds nothing.
+NOLF2 has the same bug (nolf2src's `RETAIL_BUGS.md`).
+
+Not fixed: the modern build's console completes names with its own code
+(MODERN.md EN-10), and the retail completion does not run.
 
 ### The music manager leaks its notification thread's handle
 

@@ -94,3 +94,11 @@ void con_OnKeyPress(uint32 key)
 	if (dsi_IsConsoleEnabled () == TRUE)
 		GETCONSOLE()->OnKeyPress( key );
 }
+
+#ifdef CJACKSRC_MODERN
+// MODERN.md EN-10 (con_Draw is retail's, above)
+void con_ModernOnOpen()
+{
+	GETCONSOLE()->ModernOnOpen();
+}
+#endif

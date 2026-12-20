@@ -89,6 +89,9 @@ launcher's are in its own `resource.h`.
 | `MaxFPS` | float | 240 (retail: 0, and ignored in the final build) | existing: the most frames a second; 0 is no limit; at most 1000; 60 at most in multiplayer, hosting or joining; Display's "Frame rate limit" (60, 120, 144, 240, none) | EN-40, CL-40 |
 | `FrameTimeLog` | float | 0 | write every frame of at least this many milliseconds, with what it was spent on, and a summary every ten seconds, to `frametime.log` (and the console); 0 is off | EN-42 |
 | `ShowFramerate` | int | 0 | existing (the engine's `ShowFrameRate`, which only a debug engine shows): the frame rate, averaged over 30 frames, at the top of the screen in play | CL-46 |
+| `ConsoleFont` | string | (none) | the console's TrueType face; if it is not set, the first installed face of Consolas, Lucida Console, Courier New, Liberation Mono, DejaVu Sans Mono and Courier | EN-10 |
+| `ConsoleFontSize` | int | 0 | the height of the console's letters in pixels (12 to 80); 0 is a 45th of the screen height | EN-10 |
+| `ConsoleEnable` | int | 1 | existing; 0 now also keeps the console closed (its keys are then usual keys) | EN-10 |
 
 ## Done
 
@@ -242,6 +245,77 @@ launcher's are in its own `resource.h`.
   takes the screen's aspect rather than the PVModelAspect console variable
   (1 by default), so the weapon model is not stretched on a wide screen
   (src/Engine/runtime/render_a/src/sys/d3d/3d_ops.cpp).
+* **EN-10: the developer console.** The retail engine keeps the text of
+  its console (all that the engine and the game write to it), its command
+  line, its history and its command handler, and it has a function that
+  draws the console. But in the final build, no code opens the console or
+  draws it: you can give console commands only on the command line or in
+  `autoexec.cfg`. The modern build shows the console again, in the engine.
+  It follows nolf2src's M-E5 (with nolfsrc's M-P2-14 and M-P2-15), and
+  the code is the same. CL-10 is the part of this item that is in the
+  game.
+  **Keys**: the key to the left of `1` opens the console. The engine
+  finds this key by its scan code, thus it is the key in that position on
+  all keyboard layouts (backquote on a US keyboard). Shift+Esc also opens
+  the console. The same key, or Esc, closes it. The character of the key
+  does not go to the game. `ConsoleEnable 0` keeps the console closed;
+  then the key is a usual key, as in retail. While the console is open,
+  the engine sends no keys to the game and clears the controls (the
+  retail `IsConsoleUp` tests).
+  **Drawing**: a dark band over the top half of the screen (the rectangle
+  of `ConsoleLeft`, `ConsoleTop`, `ConsoleRight` and `ConsoleBottom`),
+  drawn with the draw primitives. The text is in a fixed-pitch TrueType
+  face (`ConsoleFont`; if it is not set, the first installed face of
+  Consolas, Lucida Console, Courier New, Liberation Mono, DejaVu Sans Mono
+  and Courier), through the engine's font manager, at `ConsoleFontSize`
+  pixels (0: a 45th of the screen height), thus it is easy to read from
+  640x480 to 3840x2160. `FlipScreen` draws it on top of the completed
+  frame.
+  **Lines**: the console shows each line that you type after `> `. When
+  you set a variable, it shows the new value. A name of an engine variable
+  without a value shows the value of the variable. An unknown name gives a
+  message (the retail handler shows nothing and makes a variable with that
+  name). Up and Down recall lines. Tab completes the name of a command or
+  of a variable, and shows a list of the names that agree (the commands of
+  the engine and of the game, and the variables). Page Up and Page Down
+  scroll the text. The console's `IsKeyDown` tests the key that it gets
+  (`RETAIL_BUGS.md`).
+  **Event**: at the start of the next frame after the console opens or
+  closes, the engine sends `LTEVENT_CONSOLE` to the game (`dwParam` 1:
+  open, 0: closed). The console writes no file and does not keep its
+  history; you keep `ConsoleFont` and `ConsoleFontSize` with a `+` in
+  `autoexec.cfg`, as other variables
+  (src/Engine/runtime/client/src/sys/win/winconsole_impl.cpp and .h
+  `Draw`, `ModernComplete`; console.cpp and .h; consolecommands.cpp and .h
+  `c_ModernTypedCommand`, `c_ModernEnumNames`; clientmgr.cpp
+  `cm_ModernConsoleEvent`; sys/win/winclientde_impl.cpp `cis_FlipScreen`;
+  kernel/src/sys/win/client.cpp `cl_ModernConsoleKey`;
+  shared/src/engine_vars.cpp; sdk/inc/ltcodes.h).
+  Tested under Xvfb and Wine at 640x480 (`build/playtest-console.txt`,
+  M01S01): the console opens over play with backquote, `MaxFPS 120`
+  shows its new value, `GetPos` shows the position, an unknown name gives
+  the message, Tab completes `consolefon` to `ConsoleFont` and lists the
+  two names, Up recalls a line; backquote closes it; Shift+Esc opens it
+  and Esc closes it.
+* **CL-10: the developer console in the game.** The game part of EN-10,
+  as nolf2src's M-E5. **Pause**: when the console opens in single player
+  during play, the game pauses, but it does not show the pause text or
+  the tint (the console is on top of the view). When the console closes,
+  the game continues, unless something else stopped the pause or the game
+  is not in play now. Multiplayer continues. **Input**: while the console
+  is open, the window hook of the game does not send typed characters or
+  mouse clicks to the menus or to the chat line. **The event**:
+  `CInterfaceMgr::OnEvent` takes an event that it does not know as an
+  error and goes to the main menu; `LTEVENT_CONSOLE` is now a known event.
+  **Commands**: `GetPos` shows the position of the player as
+  `SetPos x y z` (in the coordinates of the level, as the `pos` cheat).
+  `SetPos x y z` sends the teleport message of retail to the server (the
+  retail `Teleport` command does nothing in the final build), and the
+  server puts the player on the floor below that point. The player looks
+  in the same direction as before. `SetPos` operates only in single player,
+  when the player is alive (nolfsrc's M-P2-14)
+  (src/Game/ClientShellDLL/GameClientShell.cpp `OnEvent`,
+  `HookedWindowProc`, `GetPosFn`, `SetPosFn`; InterfaceMgr.cpp `OnEvent`).
 * **EN-20: the ##gamepad device.** The engine read DirectInput joysticks
   and gamepads: no dead zone, no hot-plug, an Xbox pad's two triggers on
   one axis, and under Wine a pad shows up as more than one device. The
