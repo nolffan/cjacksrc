@@ -17,6 +17,9 @@
 #include "GameClientShell.h"
 #include "GameSettings.h"
 extern CGameClientShell* g_pGameClientShell;
+#ifdef CJACKSRC_MODERN
+extern void SaveDisplaySettings();	// ProfileMgr.cpp: display.cfg
+#endif
 
 namespace
 {
@@ -139,6 +142,15 @@ namespace
 	const int	kNumModernFrameLimits = sizeof(kModernFrameLimits) / sizeof(kModernFrameLimits[0]);
 	const float	kModernDefaultMaxFPS = 240.0f;
 
+	// MODERN.md CL-36: the vertical field of view, in degrees (FovY; 78 in
+	// retail)
+	const int	kModernFovYMin = 50;
+	const int	kModernFovYMax = 100;
+
+	// EN-35: antialiasing, samples per pixel (AntiAliasFSOverSample)
+	const int	kModernAntiAlias[] = { 0, 2, 4, 8 };
+	const int	kNumModernAntiAlias = sizeof(kModernAntiAlias) / sizeof(kModernAntiAlias[0]);
+
 	// The choice for a MaxFPS: its own, or a limit not on offer (one set by
 	// hand) as the next higher one -- "none" above the highest
 	uint8 ModernFrameLimitIndex(float fMaxFPS)
@@ -217,6 +229,8 @@ CScreenDisplay::CScreenDisplay()
 	m_bModernCinematics43	= LTFALSE;
 	m_nModernFrameLimit		= 0;
 	m_nModernFrameLimitRead	= 0;
+	m_nModernFovY			= 78;	// CL-36
+	m_nModernAntiAlias		= 0;	// EN-35
 #endif
 }
 
@@ -285,6 +299,18 @@ LTBOOL CScreenDisplay::Build()
 			SAFE_STRCPY(szLimit,LoadTempString(IDS_MODERN_UNLIMITED));
 		pModernLimit->AddString(szLimit);
 	}
+
+	// EN-35: antialiasing (retail's name for it, which retail never showed)
+	CLTGUICycleCtrl *pModernAntiAlias = AddCycle(IDS_ANTIALIAS,IDS_HELP_MODERN_ANTIALIAS,kGap,&m_nModernAntiAlias);
+	for (int nAA = 0; nAA < kNumModernAntiAlias; nAA++)
+	{
+		char szAA[16];
+		if (kModernAntiAlias[nAA] > 0)
+			sprintf(szAA,"%dx",kModernAntiAlias[nAA]);
+		else
+			SAFE_STRCPY(szAA,LoadTempString(IDS_OFF));
+		pModernAntiAlias->AddString(szAA);
+	}
 #endif
 
 
@@ -308,7 +334,13 @@ LTBOOL CScreenDisplay::Build()
 	AddControl(pBar);
 
 #ifdef CJACKSRC_MODERN
-	// MODERN.md CL-35: cutscenes in 4:3 on a wide screen
+	// MODERN.md CL-36: the field of view (the vertical angle)
+	CLTGUISlider *pModernFov = AddSlider(IDS_MODERN_FOV,IDS_HELP_MODERN_FOV,kGap,kWidth,-1,&m_nModernFovY);
+	pModernFov->SetSliderRange(kModernFovYMin,kModernFovYMax);
+	pModernFov->SetSliderIncrement(1);
+	pModernFov->SetNumericDisplay(LTTRUE);
+
+	// CL-35: cutscenes in 4:3 on a wide screen
 	CLTGUIToggle *pModernCine = AddToggle(IDS_MODERN_CINEMATICS43,IDS_HELP_MODERN_CINEMATICS43,kGap,&m_bModernCinematics43);
 
 	// the frame takes in the new lines
@@ -572,7 +604,7 @@ void CScreenDisplay::OnFocus(LTBOOL bFocus)
 
 		m_pHardwareCursor->Enable(GetConsoleInt("DisableHardwareCursor",0) == 0);
 #ifdef CJACKSRC_MODERN
-		ModernReadOptions();	// MODERN.md CL-32, CL-35, CL-40
+		ModernReadOptions();	// MODERN.md CL-32, CL-35, CL-36, CL-40, EN-35
 #endif
 
 		// The current render mode
@@ -635,7 +667,7 @@ void CScreenDisplay::OnFocus(LTBOOL bFocus)
 #endif
 			pProfile->ApplyDisplay();
 #ifdef CJACKSRC_MODERN
-			ModernApplyOptions(bModernNewWindow);	// MODERN.md CL-32, CL-35, CL-40
+			ModernApplyOptions(bModernNewWindow);	// MODERN.md CL-32, CL-35, CL-36, CL-40, EN-35
 #endif
 					
 			//display settings can affect performance sttings so update them here...
@@ -839,7 +871,8 @@ void CScreenDisplay::ConfirmHardwareCursor(LTBOOL bReturn)
 }
 
 #ifdef CJACKSRC_MODERN
-// MODERN.md CL-32, CL-35, CL-40: the modern options' current values
+// MODERN.md CL-32, CL-35, CL-36, CL-40, EN-35: the modern options' current
+// values
 void CScreenDisplay::ModernReadOptions()
 {
 	m_nModernWindowMode = ModernGetWindowMode();
@@ -877,6 +910,19 @@ void CScreenDisplay::ModernReadOptions()
 	m_bModernCinematics43 = (GetConsoleInt("RestrictCinematicsTo4x3",0) != 0);
 	m_nModernFrameLimit = ModernFrameLimitIndex(GetConsoleFloat("MaxFPS",kModernDefaultMaxFPS));
 	m_nModernFrameLimitRead = m_nModernFrameLimit;
+
+	// CL-36
+	m_nModernFovY = (int)(GetConsoleFloat("FovY",78.0f) + 0.5f);
+	m_nModernFovY = LTCLAMP(m_nModernFovY,kModernFovYMin,kModernFovYMax);
+
+	// EN-35: the most samples on offer not above the setting
+	int nSamples = GetConsoleInt("AntiAliasFSOverSample",0);
+	m_nModernAntiAlias = 0;
+	for (int nAA = 0; nAA < kNumModernAntiAlias; nAA++)
+	{
+		if (kModernAntiAlias[nAA] <= nSamples)
+			m_nModernAntiAlias = (uint8)nAA;
+	}
 }
 
 // Before the profile applies the resolution. A borderless window keeps the
@@ -942,7 +988,27 @@ void CScreenDisplay::ModernApplyOptions(bool bNewWindow)
 		m_nModernFrameLimitRead = m_nModernFrameLimit;
 	}
 
-	// A change of window mode takes a new renderer.
+	// CL-36: the horizontal angle keeps retail's shape (90 by 78: the
+	// tangents' ratio); a wider screen widens it further (EN-30). Applied to
+	// the camera at once, unless the view is zoomed.
+	float fFovY = (float)m_nModernFovY;
+	float fShape = (float)tan(DEG2RAD(45.0f)) / (float)tan(DEG2RAD(39.0f));
+	float fFovX = RAD2DEG(2.0f * (float)atan((float)tan(DEG2RAD(fFovY) / 2.0f) * fShape));
+	WriteConsoleFloat("FovY",fFovY);
+	WriteConsoleFloat("FovX",fFovX);
+	if (g_pPlayerMgr && g_pPlayerMgr->GetCamera() && !g_pPlayerMgr->IsZoomed())
+		g_pPlayerMgr->SetCameraFOV(DEG2RAD(fFovX),DEG2RAD(fFovY));
+
+	// A change of window mode or antialiasing (EN-35) takes a new renderer.
+	if (kModernAntiAlias[m_nModernAntiAlias] != GetConsoleInt("AntiAliasFSOverSample",0))
+	{
+		WriteConsoleInt("AntiAliasFSOverSample",kModernAntiAlias[m_nModernAntiAlias]);
+		bNewWindow = true;
+	}
+
+	// Kept in display.cfg, which the engine reads at its start (the profile
+	// wrote it before these were set)
+	SaveDisplaySettings();
 	if (!bNewWindow)
 		return;
 

@@ -83,8 +83,8 @@ protected:
 	void	SetCurrentCtrlResolution(ScreenDisplayResolution resolution);
 
 #ifdef CJACKSRC_MODERN
-	// MODERN.md CL-32, CL-35, CL-40: the window mode, the 4:3 cinematics and
-	// the frame rate limit
+	// MODERN.md CL-32, CL-35, CL-36, CL-40, EN-35: the window mode, the 4:3
+	// cinematics, the field of view, the frame rate limit and antialiasing
 	void	ModernReadOptions();
 	bool	ModernPrepareWindowMode(CUserProfile *pProfile);
 	void	ModernApplyOptions(bool bNewWindow);
@@ -110,6 +110,8 @@ private:
 	LTBOOL							m_bModernCinematics43;	// CL-35
 	uint8							m_nModernFrameLimit;	// CL-40: index into kModernFrameLimits
 	uint8							m_nModernFrameLimitRead;	// what it was on entry
+	int								m_nModernFovY;			// CL-36: FovY, in degrees
+	uint8							m_nModernAntiAlias;		// EN-35: index into kModernAntiAlias
 #endif
 
 

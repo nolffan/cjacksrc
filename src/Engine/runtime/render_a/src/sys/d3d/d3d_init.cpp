@@ -58,7 +58,7 @@ void d3d_ReadExtraConsoleVariables()
 	PD3DDEVICE->SetRenderState(D3DRS_DITHERENABLE, (uint32)g_CV_Dither);
 
 #ifdef CJACKSRC_MODERN
-	// MODERN.md M-G45: Anisotropic is the degree (the Performance screen's
+	// MODERN.md CL-37: Anisotropic is the degree (the Performance screen's
 	// 2x to 16x), held to what the card can do
 	uint32 nModernAniso = (uint32)g_CV_Anisotropic.m_Val;
 	if (g_Device.GetDeviceCaps()->MaxAnisotropy && nModernAniso > g_Device.GetDeviceCaps()->MaxAnisotropy)

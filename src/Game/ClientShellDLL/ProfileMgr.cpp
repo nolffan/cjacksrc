@@ -145,7 +145,16 @@ void SaveDisplaySettings()
 									// MODERN.md CL-32: the window mode, which
 									// the launcher's Display dialog reads too
 									, "Windowed",
-									"WindowMode"
+									"WindowMode",
+									// CL-35, CL-36, CL-40, EN-35: the Display
+									// screen's other modern settings. The
+									// engine never writes autoexec.cfg, so
+									// this file is where they are kept.
+									"RestrictCinematicsTo4x3",
+									"FovX",
+									"FovY",
+									"MaxFPS",
+									"AntiAliasFSOverSample"
 #endif
 								};
 

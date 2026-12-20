@@ -508,6 +508,27 @@ test pad.
   over 4:3, as the player-view models' own projection takes the screen's
   shape (EN-9). From nolf2src's engine (M-E15) as EN-30 (src/Engine/
   runtime/render_b/src/sys/d3d/d3ddrawprim.cpp).
+* **EN-35: antialiasing.** The engine has `AntiAliasFSOverSample` (the
+  samples for each pixel; it takes fewer when the card has not that
+  many), but retail never offered it, and it could not work: a window
+  always got `D3DSWAPEFFECT_COPY`, and Direct3D 8 multisamples only with
+  `DISCARD`; and a device that asked for a lockable back buffer and
+  multisampling was refused. Now, with antialiasing on, a window takes
+  `DISCARD` too, and the back buffer is not lockable (only screenshots
+  and direct screen locks want it; they fail quietly). A device that still
+  cannot be made is made again without antialiasing, with retail's
+  settings. With a multisampled target the screen-space draw primitives
+  move by half a pixel, so the edges of 2D items are not half covered (the
+  Modernizer's known issue K1). The Display screen has "Anti-aliasing"
+  (retail's unused `IDS_ANTIALIAS`): off, 2x, 4x, 8x; a change starts the
+  renderer again. The renderer's part came with nolf2src's engine
+  (nolf2src's M-E13; src/Engine/runtime/render_a/src/sys/d3d/
+  d3d_device.cpp `SetPresentationParams`,
+  `TryFallingBack_OnFailedDevCreate`, render_b/src/sys/d3d/d3ddrawprim.cpp;
+  src/Game/ClientShellDLL/ScreenDisplay.cpp, ClientRes string 31009).
+  Tested under Wine with `+AntiAliasFSOverSample 4`: the renderer asks
+  `CheckDeviceMultiSampleType` for 4 samples, and wined3d's back buffer
+  and depth buffer have 4 samples.
 * **CL-30: menus and HUD at wide resolutions.** The interface is laid out
   on a 640x480 page scaled by `width/640` and `height/480`
   (`CInterfaceResMgr`); most controls scale both ways by the width's ratio,
@@ -601,6 +622,31 @@ test pad.
   beyond the centred 4:3 area while the letterbox is up, fading in and out
   with it (nolf2src's M-G36; src/Game/ClientShellDLL/InterfaceMgr.cpp
   `UpdateLetterBox`, ScreenDisplay.cpp, ClientRes strings 31010-31011).
+* **CL-36: the field of view.** The Display screen has a "Field of view"
+  slider: the vertical angle, 50 to 100 degrees (`FovY`; 78 in retail).
+  The horizontal angle (`FovX`) follows with retail's shape (90 by 78:
+  the ratio of the tangents), and EN-30 widens it for a wide screen. OK
+  writes both and sets the camera at once, unless the view is zoomed (the
+  zoom ends at the normal angles, which it reads from the variables).
+  The game keeps them in `display.cfg`, with the Display screen's other
+  modern settings (`RestrictCinematicsTo4x3`, `MaxFPS`,
+  `AntiAliasFSOverSample`): the engine never writes `autoexec.cfg`, so
+  until now these were lost at the next start (nolf2src's M-G4;
+  src/Game/ClientShellDLL/ScreenDisplay.cpp/.h, ProfileMgr.cpp `SaveDisplaySettings`, ClientRes strings 31004-31005).
+  Tested under Wine in M01S01 with `+FovY 90` and `+FovY 60`: the camera
+  showed the two angles (60 is the narrower view).
+* **CL-37: anisotropic filtering levels.** The renderer takes
+  `Anisotropic` as the degree (`D3DTSS_MAXANISOTROPY`), but the
+  Performance screen's "On" wrote 1: anisotropic filtering of degree one,
+  no better than bilinear (`RETAIL_BUGS.md`). The setting is now off, 2x,
+  4x, 8x or 16x. The screen and the performance configurations keep its
+  index; `CPerformanceMgr` writes and reads the degree (an old 1 reads as
+  2x), and the renderer holds it to the card's `MaxAnisotropy`. The
+  renderer's part came with nolf2src's engine (nolf2src's M-G45;
+  src/Game/ClientShellDLL/ScreenPerformance.cpp, PerformanceMgr.cpp;
+  src/Engine/runtime/render_a/src/sys/d3d/d3d_init.cpp, d3d_device.cpp).
+  Tested under Wine with `+Anisotropic 16`: the renderer sets
+  `D3DTSS_MAXANISOTROPY` 16 on stages 0 to 3.
 * **APPS-30: widescreen resolutions in the launcher.** The Display
   dialog lists every 32-bit mode at least as wide as 4:3, as the game's
   Display screen does (CL-31) (nolf2src's M-G1;
@@ -831,7 +877,8 @@ test pad.
   strings). The launcher's Display dialog has no such choice, nor do
   nolf2src's or nolfsrc's launchers, so none was added. Tested under Xvfb:
   the row shows 240 with `MaxFPS` unset and 120 for `MaxFPS 100`; set to
-  144 and left, the screen opened again on 144.
+  144 and left, the screen opened again on 144. The game did not keep the limit
+  for the next start; now `display.cfg` keeps it (CL-36).
 * **CL-41: the player's movement at any frame rate.** The speed cap
   (`GetMaxVelMag`) is applied at the start of each frame and the frame's
   push then takes the speed past it (the engine's physics is exact for a

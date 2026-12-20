@@ -97,7 +97,7 @@ void CD3D_Device::TryFallingBack_OnFailedDevCreate(D3DPRESENT_PARAMETERS* pPrese
 	d3d_GetColorMasks(pPresentationParam->BackBufferFormat,iBitCount,iAlphaMask,iRedMask,iGreenMask,iBlueMask);
 	pPresentationParam->AutoDepthStencilFormat = GetDefaultDepthStencilFormat(iBitCount,g_CV_StencilBitDepth);
 #ifdef CJACKSRC_MODERN
-	// M-E13: and without antialiasing, with retail's swap effect and flags.
+	// EN-35: and without antialiasing, with retail's swap effect and flags.
 	if (pPresentationParam->MultiSampleType != D3DMULTISAMPLE_NONE)
 	{
 		pPresentationParam->MultiSampleType = D3DMULTISAMPLE_NONE;
@@ -265,7 +265,7 @@ void CD3D_Device::SetPresentationParams(D3DPRESENT_PARAMETERS& PresentationParam
 	uint32			BackBufferCount	= g_CV_BackBufferCount;
 	if (g_bRunWindowed || g_CV_ForceSwapEffectBlt) { SwapEffect = D3DSWAPEFFECT_COPY; BackBufferCount = 1; }
 #ifdef CJACKSRC_MODERN
-	// MODERN.md M-E13: antialiasing in a window too. Direct3D 8 multisamples
+	// MODERN.md EN-35: antialiasing in a window too. Direct3D 8 multisamples
 	// only with the discard swap effect, and retail gave a window the copy
 	// effect whatever AntiAliasFSOverSample asked for; with antialiasing on
 	// a window now discards as full screen does (ForceSwapEffectBlt still
@@ -326,7 +326,7 @@ void CD3D_Device::SetPresentationParams(D3DPRESENT_PARAMETERS& PresentationParam
 		}
 	}
 
-	// M-E13: a multisampled back buffer is never lockable, and Direct3D 8
+	// EN-35: a multisampled back buffer is never lockable, and Direct3D 8
 	// refuses a device that asks for both (retail asked, full screen, so its
 	// antialiasing could not start on Windows). Only the screen locks
 	// (screenshots, the console's direct draws) want it; they fail quietly.
@@ -502,7 +502,7 @@ void CD3D_Device::SetDefaultRenderStates()
 			D3D_CALL(PD3DDEVICE->SetTextureStageState(nCurrStage, D3DTSS_MINFILTER, D3DTEXF_ANISOTROPIC));
 			D3D_CALL(PD3DDEVICE->SetTextureStageState(nCurrStage, D3DTSS_MAGFILTER, D3DTEXF_ANISOTROPIC));
 #ifdef CJACKSRC_MODERN
-			// MODERN.md M-G45: held to what the card can do
+			// MODERN.md CL-37: held to what the card can do
 			uint32 nModernAniso = (uint32)g_CV_Anisotropic.m_Val;
 			if (m_DeviceCaps.MaxAnisotropy && nModernAniso > m_DeviceCaps.MaxAnisotropy)
 				nModernAniso = m_DeviceCaps.MaxAnisotropy;

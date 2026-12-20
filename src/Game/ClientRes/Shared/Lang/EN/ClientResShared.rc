@@ -58,16 +58,20 @@ IDC_POINTER             CURSOR  DISCARDABLE     "..\\..\\arrow.cur"
 #ifdef CJACKSRC_MODERN
 /////////////////////////////////////////////////////////////////////////////
 //
-// MODERN.md CL-32, CL-35, CL-40: the Display screen's modern strings
+// MODERN.md CL-32, CL-35, CL-36, CL-40, EN-35: the Display screen's modern
+// strings
 //
 
 STRINGTABLE DISCARDABLE 
 BEGIN
     IDS_MODERN_WINDOWMODE   "Window mode"
     IDS_HELP_MODERN_WINDOWMODE "Full screen, a window, or a borderless window over the whole desktop."
+    IDS_MODERN_FOV          "Field of view"
+    IDS_HELP_MODERN_FOV     "The view's height in degrees. A wide screen shows more at the sides."
     IDS_MODERN_FRAMELIMIT   "Frame rate limit"
     IDS_HELP_MODERN_FRAMELIMIT "The most frames drawn each second (in multiplayer, 60 at most)."
     IDS_MODERN_UNLIMITED    "None"
+    IDS_HELP_MODERN_ANTIALIAS "Smooth the edges of 3D objects, full screen or in a window. More samples take more of the graphics card."
     IDS_MODERN_CINEMATICS43 "4:3 cinematics"
     IDS_HELP_MODERN_CINEMATICS43 "On a wide screen, show the cutscenes in 4:3, as they were framed, with black bars at the sides."
     IDS_MODERN_FULLSCREEN   "Full screen"
