@@ -66,32 +66,14 @@ unchanged but for its header (nolf2src's M-X1, itself nolfsrc's player).
 
 ## New console variables
 
-Client-side console variables the modern build adds. Creating one does not
-save it: `autoexec.cfg` keeps those set with a `+` (as the options screens
-set theirs) and those set as `+Name value` on the command line;
-`display.cfg` (written by the game at every start, read by the launcher)
-keeps the display's. The modern build's strings are IDs 31000 and up
+The console variables the modern build adds, and the retail ones it gives
+a new meaning or a menu, are in [`VARIABLES.md`](VARIABLES.md), "Modern
+build". The modern build's strings are IDs 31000 and up
 (`ClientResShared.h`, the English `ClientResShared.rc`): the Display
-screen's 31000-31011 (the frame rate limit's 31006-31008) and 31200-31202, the controller's 31100-31114; the
-launcher's are in its own `resource.h`.
-
-| Variable | Type | Default | Meaning | Item |
-|---|---|---|---|---|
-| `PadLookSpeed` | float | 1 | the controller's right stick: its turn rate, times 180 degrees a second across and 120 up and down; Controller's "Look speed" (25-300%) | CL-20, CL-23 |
-| `PadInvertY` | int | 0 | the right stick's up looks down; Controller's "Invert look" | CL-20, CL-23 |
-| `PadLookCurve` | float | 2 | the right stick's response: its deflection past the dead zone, raised to this (1 = linear; less than 1 is taken as 1) | CL-20 |
-| `PadLookDeadZone` | float | 0.15 | the right stick's radial dead zone (0..0.9 of its travel); Controller's "Look dead zone" (0-50%) | CL-20, CL-23 |
-| `PadMoveDeadZone` | float | 0.2 | the left stick's radial dead zone (0..0.9); Controller's "Move dead zone" (0-50%) | CL-20, CL-23 |
-| `PadHoldButtons` | int | 0 | the controller's buttons (XInput's bits) the client reads itself for now and the bindings do not see; set by the game every time it changes, never saved; not a setting | EN-20, CL-22 |
-| `Windowed` | int | (engine) | existing (0 full screen, 1 a window: what the renderer reads); now set by the Display screen's and the launcher's "Window mode", applied at once, and kept in `display.cfg`; a fresh install's is the launcher's default (a window; full screen on a Steam Deck) | CL-32, APPS-31, APPS-32 |
-| `WindowMode` | int | 0 | with `Windowed` 1: 1 a framed window, 2 a borderless window over the whole desktop at the desktop's resolution; 0 (a config from before it) borderless only when the mode is as large as the desktop | EN-32, CL-32, APPS-31 |
-| `RestrictCinematicsTo4x3` | int | 0 | on a wide screen, cutscenes in the centred 4:3 area; Display's "4:3 cinematics" | CL-35 |
-| `MaxFPS` | float | 240 (retail: 0, and ignored in the final build) | existing: the most frames a second; 0 is no limit; at most 1000; 60 at most in multiplayer, hosting or joining; Display's "Frame rate limit" (60, 120, 144, 240, none) | EN-40, CL-40 |
-| `FrameTimeLog` | float | 0 | write every frame of at least this many milliseconds, with what it was spent on, and a summary every ten seconds, to `frametime.log` (and the console); 0 is off | EN-42 |
-| `ShowFramerate` | int | 0 | existing (the engine's `ShowFrameRate`, which only a debug engine shows): the frame rate, averaged over 30 frames, at the top of the screen in play | CL-46 |
-| `ConsoleFont` | string | (none) | the console's TrueType face; if it is not set, the first installed face of Consolas, Lucida Console, Courier New, Liberation Mono, DejaVu Sans Mono and Courier | EN-10 |
-| `ConsoleFontSize` | int | 0 | the height of the console's letters in pixels (12 to 80); 0 is a 45th of the screen height | EN-10 |
-| `ConsoleEnable` | int | 1 | existing; 0 now also keeps the console closed (its keys are then usual keys) | EN-10 |
+screen's 31000-31011 (the field of view's 31004-31005, the frame rate
+limit's 31006-31008, antialiasing's help 31009) and 31200-31202, the
+controller's 31100-31114. The launcher's strings are in its own
+`resource.h`.
 
 ## Done
 
