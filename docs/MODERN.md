@@ -204,11 +204,52 @@ launcher's are in its own `resource.h`.
   only, nothing under the machine's; a second launcher run read them and
   started the game without the detail dialog. In build/mptest.sh the
   modern server hosted from the user's key, which has none of the values
-  the script writes under the machine's.
+  the script writes under the machine's. APPS-9 now keeps these values in
+  `settings.ini`; the user's key is only read.
 * **APPS-8: no movies on a disc.** CWinUtil::GetMoviesPath, when the game
   directory has no `intro.smk`, looked for a `Movies\` folder on every
   CD-ROM drive. Nothing calls it; the modern build drops the drive scan
   (src/Game/Shared/WinUtil.cpp).
+* **APPS-9: settings in a file.** APPS-7 kept the values in the user's
+  registry key. Under Wine and Proton the registry belongs to a prefix, and
+  a new prefix loses it. The modern build now keeps every value of the
+  launcher, the game DLLs, the dedicated server and `GameSpy.dll` in
+  `settings.ini` beside the program (the game directory), as nolfsrc's
+  `launcher.ini` (its M-P1-28) and avp2src's (its M-35). The file has one
+  section for each registry key, the key without `SOFTWARE\`
+  (`[Monolith Productions\Contract Jack\1.0]`); strings are in quotes,
+  numbers in decimal, binary values as `hex:` and their bytes. A read takes
+  the file first. When the file does not have the value, it reads the
+  registry key that the caller names (the user's key, which earlier
+  modern builds wrote), read only (`KEY_READ`), so an existing
+  installation keeps its settings; else the caller's default. A write goes
+  to the file only. Nothing makes, writes or deletes a registry key or
+  value. The machine's key (retail's) is still not read (APPS-7). These are
+  all the registry writes that we found, and what the modern build does
+  with each: (1) the launcher's `CRegMgr32` (`Launcher.cpp`: the run
+  counter, the `Disable ...` options, `Save Commands`, `Commands`, the
+  mod; `LauncherDlg.cpp`: `OptionsWarning`, `DisplayWarning`; the debug
+  build's install and uninstall keys): to the file. (2) The game's
+  `CRegMgr` (`CVersionMgr`: the CD key, `ProfileName`, the cheats' and the
+  missions' flags): to the file. (3) The dedicated server's `CRegMgr32`
+  and `CRegMgr`: it only reads. (4) `GameSpy.dll`'s `GOAGetUniqueID`,
+  which wrote `HKCU\Software\GameSpy\GameSpy 3D\Registration\Crypt` at
+  every game start without one: to the file. (5) The engine, the
+  renderer and `SndDrv.dll`: no registry access. (6) The run scripts
+  write the retail installer's values only for the legacy build (APPS-50).
+  The two classes are the same as retail's (`regmgr32.h`, `regmgr.h`);
+  their retail bodies are compiled only in the legacy build
+  (src/cjacksrc/settings/settingsfile.h, regmgr32_ini.cpp,
+  regmgr_ini.cpp; src/libs/RegMgr32/regmgr32.cpp, src/libs/RegMgr/
+  regmgr.cpp, regmgr.h; src/Game/Libs/GameSpy/GameSpySDK/nonport.c).
+  Tested under Wine, in a new prefix with two values put in the user's
+  key (`Disable Sound` 1, `Num Launcher Runs` 7): the launcher (closed
+  with Escape), then `ContractJack.exe` for 45 s, then the launcher
+  again. `settings.ini` then had the launcher's values with `Disable
+  Sound=1` and `Num Launcher Runs=9` (read from the key, then counted in
+  the file), `GameRuns`, `ProfileName` and the GameSpy `Crypt`.
+  `regedit /E` of the user's key gave the same file before and after,
+  and the prefix had no Contract J.A.C.K. or GameSpy key elsewhere.
 * **EN-1: the world shaders' section order.** The sections compare by
   world only among equal base sections, so the sort gets a strict weak
   ordering (`RETAIL_BUGS.md`; src/Engine/runtime/render_a/src/sys/d3d/

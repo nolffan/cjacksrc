@@ -1,6 +1,12 @@
 #include "stdafx.h"
 #include "regmgr32.h"
 
+#ifdef CJACKSRC_MODERN
+// MODERN.md APPS-9: the values in settings.ini beside the program, not in
+// the registry
+#include "settings/regmgr32_ini.cpp"
+#else
+
 // ----------------------------------------------------------------------- //
 //
 //	ROUTINE:	CRegMgr32::Init
@@ -496,3 +502,4 @@ CString CRegMgr32::CombineKeys(char *szKey1, char *szKey2, char *szKey3, char *s
 	}
 	return buf;
 }
+#endif

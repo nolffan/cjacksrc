@@ -183,8 +183,8 @@ BOOL CLauncherApp::InitInstance()
 	// retail installer (from the disc) leaves. RETAIL: with no key, the
 	// launcher skipped all of this -- no rez files found, no command line
 	// read -- and offered only "Install", the disc's setup program. Here
-	// the key is made when it is missing (the user's, APPS-7), and if even
-	// that fails, the rest runs with the defaults.
+	// the rest always runs: a value that neither settings.ini nor the
+	// user's key has (APPS-7, APPS-9) takes its default.
 	OpenRegistryKey();
 	{
 #else
@@ -807,12 +807,16 @@ CString CLauncherApp::GetAdvancedOptionsCommandLineString()
 BOOL CLauncherApp::OpenRegistryKey()
 {
 #ifdef CJACKSRC_MODERN
-	// MODERN.md APPS-5, APPS-7: the key, made here when there is none so
-	// the launcher's settings are kept, is the user's: the same path under
-	// HKEY_CURRENT_USER, where the game (CVersionMgr) keeps its values too,
-	// so the launcher still sees the profile the game wrote. What a retail
-	// install left under the machine's key is not read: the launcher needs
-	// none of it (APPS-5), and everything else has its default.
+	// MODERN.md APPS-5, APPS-7, APPS-9: the key is the user's: the same
+	// path under HKEY_CURRENT_USER, as the game's (CVersionMgr), so the
+	// launcher still sees the profile the game wrote. Its values are in
+	// settings.ini beside the launcher (APPS-9); the user's registry key,
+	// which earlier modern builds wrote, is read only when the file does
+	// not have a value, and nothing is written to it. "Creating" the key
+	// makes nothing: the first value written makes the file's section.
+	// What a retail install left under the machine's key is not read: the
+	// launcher needs none of it (APPS-5), and everything else has its
+	// default.
 	if(m_RegMgr.OpenKey(HKEY_CURRENT_USER,"SOFTWARE","Monolith Productions",(char*)GAME_NAME,(char *)(LPCTSTR)m_csAppVersion))
 	{
 		return TRUE;

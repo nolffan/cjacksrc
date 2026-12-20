@@ -155,9 +155,11 @@ CVersionMgr::CVersionMgr()
 	m_bLowViolence	= false;
 
 #ifdef CJACKSRC_MODERN
-	// MODERN.md APPS-7: the game's values (the CD key, the profile last
-	// used, the cheats' and the missions' flags) under HKEY_CURRENT_USER,
-	// where the modern launcher keeps its own. RETAIL: HKEY_LOCAL_MACHINE,
+	// MODERN.md APPS-7, APPS-9: the game's values (the CD key, the profile
+	// last used, the cheats' and the missions' flags) in settings.ini beside
+	// Lithtech.exe, as the modern launcher's; the same path under
+	// HKEY_CURRENT_USER, which earlier modern builds wrote, is read only
+	// when the file does not have a value. RETAIL: HKEY_LOCAL_MACHINE,
 	// opened for writing (and made if missing), which without an
 	// administrator -- or UAC's registry virtualization -- fails, so
 	// nothing was kept.

@@ -2,6 +2,12 @@
 #include "windows.h"
 #include "regmgr.h"
 
+#ifdef CJACKSRC_MODERN
+// MODERN.md APPS-9: the values in settings.ini beside the program, not in
+// the registry
+#include "settings/regmgr_ini.cpp"
+#else
+
 BOOL CRegMgr::Init(const char* sCompany, const char* sApp, const char* sVersion, const char* sSubKey, HANDLE hRootKey, char* sRoot2)
 {
   strcpy(m_sApp,sApp);
@@ -167,3 +173,4 @@ BOOL CRegMgr::DeleteUnderSubKey(const char* sSubKey) {
   if (RegDeleteKey(m_hSubKey,sSubKey) == ERROR_SUCCESS) return TRUE;
   else return FALSE;
 };
+#endif

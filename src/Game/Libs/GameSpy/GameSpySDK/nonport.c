@@ -17,6 +17,9 @@ Copyright 1999-2003 GameSpy Industries, Inc
 #pragma comment(lib, "wsock32.lib")
 
 #define REGKEY "Software\\GameSpy\\GameSpy 3D\\Registration"
+#ifdef CJACKSRC_MODERN
+#include "settings/settingsfile.h"	// MODERN.md APPS-9
+#endif
 
 gsi_time current_time()  //returns current time in msec
 {
@@ -274,6 +277,23 @@ const char * GOAGetUniqueID(void)
 	DWORD len = MAX_PATH;
 	DWORD disp;
 
+#ifdef CJACKSRC_MODERN
+	// MODERN.md APPS-9: the ID in settings.ini beside the program; the
+	// registry's (HKEY_CURRENT_USER\Software\GameSpy\GameSpy 3D\
+	// Registration) is read, never written. RETAIL: made and written in
+	// the registry at every game start without one.
+	(void)ret; (void)docreate; (void)thetype; (void)disp;
+	if (CjsFileString(CjsSection(REGKEY), "Crypt", keyval, &len) <= 0 || strlen(keyval) != 19)
+	{
+		len = MAX_PATH;
+		thekey = CjsOpenRegKey(HKEY_CURRENT_USER, REGKEY);
+		if (!CjsRegString(thekey, "Crypt", keyval, &len) || strlen(keyval) != 19)
+			GenerateID(keyval);
+		if (thekey)
+			RegCloseKey(thekey);
+		CjsWriteString(CjsSection(REGKEY), "Crypt", keyval);
+	}
+#else
 	if (RegOpenKeyExA(HKEY_CURRENT_USER, REGKEY, 0, KEY_ALL_ACCESS, &thekey) != ERROR_SUCCESS)
 		docreate = 1;
 	else
@@ -290,6 +310,7 @@ const char * GOAGetUniqueID(void)
 		RegSetValueExA(thekey, "Crypt", 0, REG_SZ, (const LPBYTE)keyval, strlen(keyval)+1);
 	}
 	RegCloseKey(thekey);
+#endif
 
 	// Strip out the -'s.
 	memmove(keyval + 4, keyval + 5, 4);

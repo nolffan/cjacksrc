@@ -46,6 +46,14 @@ private:
   HKEY m_hSubKey;
   char m_sApp[256];
   char m_sSubKey[256];
+#ifdef CJACKSRC_MODERN
+  // MODERN.md APPS-9: the values are in settings.ini
+  // (src/cjacksrc/settings/regmgr_ini.cpp)
+  char m_sCompany[256];
+  char m_sVersion[64];
+  char m_sRoot2[64];
+  char m_sSection[600];
+#endif
 };            
 
 #endif

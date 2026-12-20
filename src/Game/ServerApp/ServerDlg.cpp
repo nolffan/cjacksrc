@@ -521,7 +521,8 @@ DWORD CServerDlg::DoHost( )
 	CRegMgr32 regMgr;
 	regMgr.Init();
 #ifdef CJACKSRC_MODERN
-	// MODERN.md APPS-7: the user's key, as the launcher's and the game's;
+	// MODERN.md APPS-7, APPS-9: the user's key, as the launcher's and the
+	// game's (settings.ini first, then the user's registry key, read only);
 	// with none (no launcher run here yet) the server hosts the retail
 	// game. RETAIL: the machine's key, and without it no hosting.
 	regMgr.OpenKey( HKEY_CURRENT_USER, "SOFTWARE", "Monolith Productions", (char*)REGPRODUCTNAME,
