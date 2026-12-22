@@ -135,10 +135,6 @@ This project uses the work of others:
   starts; and, with LithTech, Inc. (later Touchdown Entertainment), for the
   LithTech Jupiter engine, from which `src/Engine/` starts
   ([`docs/LICENSE_NOTES.md`](docs/LICENSE_NOTES.md)).
-- **[nolfsrc](https://github.com/nolffan/nolfsrc)** and
-  **[nolf2src](https://github.com/nolffan/nolf2src)**, the same project
-  for the two *No One Lives Forever* games: the method, the tools, the
-  Bink player, and many of the modern build's designs.
 - **GameSpy Industries / IGN Entertainment**, for the GameSpy SDK, which
   IGN released in 2011 under a BSD licence. `GameSpy.dll` is built on it.
 - **FFmpeg** (<https://ffmpeg.org>), on which the modern build's Bink
