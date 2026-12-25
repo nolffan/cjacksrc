@@ -878,7 +878,9 @@ retail's order.
   browser find each other on the loopback in all four pairings of
   retail's DLL and ours. The internet side (master server list,
   heartbeats, NAT negotiation, CD key server, patch check) cannot be
-  tried: GameSpy's servers are gone (a modern-build item: OpenSpy).
+  tried: GameSpy's servers are gone (a modern-build item:
+  333networks, which has the game as `contractjack` but speaks only the
+  classic GameSpy protocol; tron20src GS-1 and GS-2 show the change).
 - **WONAPI**: `src/Game/Libs/WONAPI/` is the part of WON's library the
   image links (CDKey, CRC16, ByteBuffer), written from the image (the
   Jupiter SDK's WONAPI is not public), built as `WONAPI.lib` with `/GX
@@ -895,8 +897,8 @@ retail's order.
   re-running `build/gamespytest.sh` after each (sb and qr2 first: they
   are what other players' retail games talk to); the Rich header has 18
   C++ objects to our 12, so Monolith's project had more files than the
-  five that carry code; the internet services through OpenSpy in the
-  modern build.
+  five that carry code; the internet services through 333networks in
+  the modern build.
 
 ### 6. engine
 
