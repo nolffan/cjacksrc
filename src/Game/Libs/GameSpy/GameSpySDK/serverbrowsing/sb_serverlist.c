@@ -445,9 +445,18 @@ static SBError ServerListConnect(SBServerList *slist)
 	if (SBOverrideMasterServer != NULL)
 		strcpy(masterHostname, SBOverrideMasterServer);
 	else //use the default format...
+#ifdef CJACKSRC_MODERN
+		// MODERN (GS-3): "master.<domain>", 333networks' by default (nonport.h)
+		gsiMakeHostName(masterHostname, sizeof(masterHostname), "master");
+#else
 		sprintf(masterHostname,"%s.ms%d." GSI_DOMAIN_NAME, slist->queryforgamename, masterIndex);
+#endif
 	saddr.sin_family = AF_INET;
+#ifdef CJACKSRC_MODERN
+	saddr.sin_port = htons(CLASSIC_LIST_PORT); // MODERN (GS-3)
+#else
 	saddr.sin_port = htons(MSPORT2);
+#endif
 	saddr.sin_addr.s_addr = inet_addr(masterHostname);
 	if (saddr.sin_addr.s_addr == INADDR_NONE)
 	{
@@ -628,6 +637,25 @@ SBError SBServerListConnectAndQuery(SBServerList *slist, const char *fieldList, 
 
 	slist->queryoptions = options;
 
+#ifdef CJACKSRC_MODERN
+	// MODERN (GS-3): the classic master speaks first (ProcessClassicData).
+	// It takes no field list and no filter: the browser asks each server
+	// for its keys. The game's filter is empty or is applied by its screen.
+	slist->lanstarttime = current_time();
+	slist->state = sl_mainlist;
+	slist->pstate = pi_cryptheader; //wait for the master's challenge
+	slist->inbufferlen = 0;
+	if (slist->inbuffer == NULL)
+	{
+		slist->inbuffer = (char *)gsimalloc(INCOMING_BUFFER_SIZE);
+		if (slist->inbuffer == NULL)
+		{
+			SBServerListDisconnect(slist);
+			return sbe_allocerror;
+		}
+	}
+	return sbe_noerror;
+#else
 	//setup our challenge value
 	SetupListChallenge(slist);
 
@@ -677,6 +705,7 @@ SBError SBServerListConnectAndQuery(SBServerList *slist, const char *fieldList, 
 	
 
 	return sbe_noerror;
+#endif
 }
 
 SBError SBServerListGetLANList(SBServerList *slist, unsigned short startport, unsigned short endport, int queryversion)
@@ -1576,6 +1605,113 @@ static SBError ProcessAdHocData(SBServerList *slist)
 }
 
 
+#ifdef CJACKSRC_MODERN
+// MODERN (GS-3): the list of a classic master.
+//   <- \basic\\secure\<6 characters>
+//   -> \gamename\<game>\...\validate\<response>\final\...\list\cmp\...
+//   <- 6 bytes for each server (address and query port, network order),
+//      then \final\; a master that refuses the key closes without it
+// Each server that is added is then asked for its keys (sb_serverbrowsing.c
+// ListCallback), as a server on the LAN is.
+static SBError ProcessClassicData(SBServerList *slist)
+{
+	static const char final_mark[] = "\\final\\";
+	const int final_len = sizeof(final_mark) - 1;
+	int len;
+	int pos;
+
+	if (!CanReceiveOnSocket(slist->slsocket))
+	{
+		if (current_time() - slist->lanstarttime > CLASSIC_LIST_TIME)
+		{
+			ErrorDisconnect(slist);
+			return sbe_connecterror;
+		}
+		return sbe_noerror;
+	}
+
+	//one byte is kept for a null
+	len = recv(slist->slsocket, slist->inbuffer + slist->inbufferlen, INCOMING_BUFFER_SIZE - 1 - slist->inbufferlen, 0);
+	if (gsiSocketIsError(len) || len == 0)
+	{
+		ErrorDisconnect(slist);
+		return sbe_connecterror;
+	}
+	slist->inbufferlen += len;
+	slist->inbuffer[slist->inbufferlen] = '\0';
+
+	if (slist->pstate == pi_cryptheader)
+	{
+		char challenge[65];
+		char response[96];
+		char request[512];
+		char *value = strstr(slist->inbuffer, "\\secure\\");
+
+		if (value == NULL || strlen(value + 8) < 6) //not all there
+		{
+			if (slist->inbufferlen < 512)
+				return sbe_noerror;
+			ErrorDisconnect(slist); //not a classic master
+			return sbe_dataerror;
+		}
+		strncpy(challenge, value + 8, sizeof(challenge) - 1);
+		challenge[sizeof(challenge) - 1] = '\0';
+		value = strchr(challenge, '\\');
+		if (value != NULL)
+			*value = '\0';
+		gsiClassicValidate(challenge, slist->queryfromkey, response);
+		len = sprintf(request,
+			"\\gamename\\%s\\gamever\\%d\\location\\0\\validate\\%s\\enctype\\0\\final\\\\queryid\\1.1\\"
+			"\\list\\cmp\\gamename\\%s\\final\\",
+			slist->queryfromgamename, slist->fromgamever, response, slist->queryforgamename);
+		if (send(slist->slsocket, request, len, 0) != len)
+		{
+			ErrorDisconnect(slist);
+			return sbe_connecterror;
+		}
+		slist->pstate = pi_servers;
+		slist->inbufferlen = 0;
+		return sbe_noerror;
+	}
+
+	//the servers: with final_len bytes there, it is a server or the end
+	pos = 0;
+	while (slist->inbufferlen - pos >= final_len)
+	{
+		SBServer server;
+		goa_uint32 ip;
+		unsigned short port;
+
+		if (memcmp(slist->inbuffer + pos, final_mark, final_len) == 0)
+		{
+			slist->pstate = pi_finished;
+			slist->state = sl_connected;
+			slist->ListCallback(slist, slc_initiallistcomplete, NULL, slist->instance);
+			//the master closes now: there is nothing more to get from it
+			if (slist->state != sl_disconnected)
+				SBServerListDisconnect(slist);
+			return sbe_noerror;
+		}
+
+		memcpy(&ip, slist->inbuffer + pos, 4);
+		memcpy(&port, slist->inbuffer + pos + 4, 2);
+		pos += 6;
+		if (ip == 0 || port == 0 || SBServerListFindServerByIP(slist, ip, port) != -1)
+			continue;
+		server = SBAllocServer(slist, ip, port);
+		if (server == NULL)
+			return sbe_allocerror;
+		SBServerSetFlags(server, UNSOLICITED_UDP_FLAG|NONSTANDARD_PORT_FLAG);
+		SBServerListAppendServer(slist, server);
+		if (slist->inbuffer == NULL)
+			return sbe_noerror; //the callback disconnected
+	}
+	slist->inbufferlen -= pos;
+	memmove(slist->inbuffer, slist->inbuffer + pos, (size_t)slist->inbufferlen);
+	return sbe_noerror;
+}
+#endif
+
 static SBError ProcessIncomingData(SBServerList *slist)
 {
 	SBError err;
@@ -1613,6 +1749,13 @@ static SBError ProcessIncomingData(SBServerList *slist)
 
 SBError SBGetServerRulesFromMaster(SBServerList *slist, goa_uint32 ip, unsigned short port)
 {
+#ifdef CJACKSRC_MODERN
+	// MODERN (GS-3): a classic master gives the list only
+	GSI_UNUSED(slist);
+	GSI_UNUSED(ip);
+	GSI_UNUSED(port);
+	return sbe_connecterror;
+#else
 	char requestBuffer[16];
 	unsigned short tmp;
 	unsigned short msgLen = 9;
@@ -1631,10 +1774,20 @@ SBError SBGetServerRulesFromMaster(SBServerList *slist, goa_uint32 ip, unsigned 
 	memcpy(requestBuffer + 3, &ip, sizeof(ip));
 	memcpy(requestBuffer + 7, &port, sizeof(port));	
 	return SendWithRetry(slist, requestBuffer, msgLen);	
+#endif
 }
 
 SBError SBSendMessageToServer(SBServerList *slist, goa_uint32 ip, unsigned short port, const char *data, int len)
 {
+#ifdef CJACKSRC_MODERN
+	// MODERN (GS-3): a classic master gives the list only
+	GSI_UNUSED(slist);
+	GSI_UNUSED(ip);
+	GSI_UNUSED(port);
+	GSI_UNUSED(data);
+	GSI_UNUSED(len);
+	return sbe_connecterror;
+#else
 	char requestBuffer[16];
 	unsigned short tmp;
 	unsigned short msgLen = 9;
@@ -1662,10 +1815,20 @@ SBError SBSendMessageToServer(SBServerList *slist, goa_uint32 ip, unsigned short
 		return sbe_connecterror;
 	return sbe_noerror;
 	
+#endif
 }
 
 SBError SBSendPlayerSearchRequest(SBServerList *slist, char *searchName, int searchOptions, int maxResults, SBPlayerSearchCallbackFn callback)
 {
+#ifdef CJACKSRC_MODERN
+	// MODERN (GS-3): a classic master gives the list only
+	GSI_UNUSED(slist);
+	GSI_UNUSED(searchName);
+	GSI_UNUSED(searchOptions);
+	GSI_UNUSED(maxResults);
+	GSI_UNUSED(callback);
+	return sbe_connecterror;
+#else
 	char requestBuffer[256];
 	unsigned short msgLen = 11;
 	int namelen;
@@ -1695,6 +1858,7 @@ SBError SBSendPlayerSearchRequest(SBServerList *slist, char *searchName, int sea
 	if (ret != sbe_noerror)
 		return ret;
 	return sbe_noerror;
+#endif
 }
 
 
@@ -1792,7 +1956,11 @@ SBError SBListThink(SBServerList *slist)
 		break;
 	case sl_connected:
 	case sl_mainlist:
+#ifdef CJACKSRC_MODERN
+		return ProcessClassicData(slist); // MODERN (GS-3)
+#else
 		return ProcessIncomingData(slist);
+#endif
 		//break;
 	case sl_lanbrowse:
 		return ProcessLanData(slist);

@@ -102,6 +102,9 @@ class CGameSpyBrowser : public IGameSpyBrowser
 		void*					m_pUserData;			// 0x90
 		std::string				m_sGameName;			// 0x94: servers of other games are ignored
 		bool					m_bStartListUpdate;		// 0xb0: the thread starts the internet list
+#ifdef CJACKSRC_MODERN
+		bool					m_bInternetList;	// the list asked for is the Internet one (GS-3)
+#endif
 		std::string				m_sFilter;				// 0xb4
 };
 

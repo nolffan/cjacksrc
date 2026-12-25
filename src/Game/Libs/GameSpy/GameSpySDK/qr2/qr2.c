@@ -111,6 +111,9 @@ static void qr2_check_queries(qr2_t qrec);
 static void qr2_check_send_heartbeat(qr2_t qrec);
 static void enum_local_ips();
 static void qr2_expire_ip_verify(qr2_t qrec);
+#ifdef CJACKSRC_MODERN
+static void qr_answer_text_query(qr2_t qrec, const char *query, int len, struct sockaddr *sender);
+#endif
 qr2_error_t qr2_create_socket(/*[out]*/SOCKET *sock, const char *ip, /*[in/out]*/int * port);
 
 /****************************************************************************/
@@ -189,7 +192,14 @@ qr2_error_t qr2_init_socketA(/*[out]*/qr2_t *qrec, SOCKET s, int boundport, cons
 	{
 		int override = qr2_hostname[0];
 		if(!override)
+#ifdef CJACKSRC_MODERN
+		{
+			// MODERN (GS-2): "master.<domain>", 333networks' by default (nonport.h)
+			gsiMakeHostName(hostname, sizeof(hostname), "master");
+		}
+#else
 			sprintf(hostname, "%s.master." GSI_DOMAIN_NAME, gamename);
+#endif
 		ret = get_sockaddrin(override?qr2_hostname:hostname, MASTER_PORT, &(cr->hbaddr), NULL);
 
 		if (ret == 1)
@@ -205,6 +215,15 @@ qr2_error_t qr2_init_socketA(/*[out]*/qr2_t *qrec, SOCKET s, int boundport, cons
 	}
 	else //don't need to look up
 		ret = 1;
+#ifdef CJACKSRC_MODERN
+	// MODERN (GS-2): a master with no address does not stop the server,
+	// which only stays off the Internet list (RETAIL: it did not host)
+	if (!ret)
+	{
+		cr->hbaddr.sin_addr.s_addr = 0;
+		ret = 1;
+	}
+#endif
 	if (!ret)
 	{
 		gsDebugFormat(GSIDebugCat_QR2, GSIDebugType_Misc, GSIDebugLevel_HotError,
@@ -451,10 +470,16 @@ void qr2_check_send_heartbeat(qr2_t qrec)
 				"No response from master, generating NoChallengeResponse error\r\n");
 
 			qrec->listed_state = 0; //we failed to get a challenge! let them know
+#ifdef CJACKSRC_MODERN
+			// MODERN (GS-2): a classic master need not challenge a server
+			// that it knows, so this is no error (it would end the server's
+			// published state)
+#else
 #ifndef GSI_UNICODE
 			qrec->adderror_callback(e_qrnochallengeerror, "No challenge value was received from the master server.", qrec->udata);
 #else
 			qrec->adderror_callback(e_qrnochallengeerror, L"No challenge value was received from the master server.", qrec->udata);
+#endif
 #endif
 			return;
 		} else
@@ -468,8 +493,10 @@ void qr2_check_send_heartbeat(qr2_t qrec)
 	else if (tc - qrec->lastheartbeat > HB_TIME || qrec->lastheartbeat == 0 || tc < qrec->lastheartbeat)
 		send_heartbeat(qrec,0);  // Send out a normal hearbeat
 	
+#ifndef CJACKSRC_MODERN // MODERN (GS-2): the classic protocol has no keep alive
 	if (current_time() - qrec->lastka > KA_TIME) //send a keep alive (to keep NAT port mappings the same if possible)
 		send_keepalive(qrec);
+#endif
 }
 
 /* qr2_send_statechanged: Sends a statechanged heartbeat, call when
@@ -1158,6 +1185,123 @@ static void qr_build_partial_old_query_reply(qr2_t qrec, qr2_buffer_t buf, qr2_k
 	buf->len--; //remove the final null;
 }*/
 
+#ifdef CJACKSRC_MODERN
+// MODERN (GS-2): the classic master's \secure\<challenge>, alone or with a
+// query (\status\, \info\, ...). Its answer, \validate\<response>, goes
+// before the rest of the reply. Returns 1 when the reply is complete; 0
+// when the status reply must follow what is in the buffer.
+static int qr_process_classic_query(qr2_t qrec, qr2_buffer_t buf, const char *query, int len, struct sockaddr_in *sender)
+{
+	char text[INBUF_LEN];
+	char response[96];
+	char *challenge;
+	char *end;
+	int more;
+
+	buf->len = 0;
+
+	//the master asked: it knows us
+	if (qrec->ispublic && qrec->listed_state > 0 && sender->sin_addr.s_addr == qrec->hbaddr.sin_addr.s_addr)
+		qrec->listed_state = 0;
+
+	//the packet has no null at its end
+	if (len > INBUF_LEN - 1)
+		len = INBUF_LEN - 1;
+	memcpy(text, query, len);
+	text[len] = '\0';
+
+	challenge = strstr(text, "\\secure\\");
+	if (challenge == NULL)
+		return 0;
+	more = (challenge != text);
+	challenge += 8;
+	end = strchr(challenge, '\\');
+	if (end != NULL)
+	{
+		if (end[1] != '\0')
+			more = 1;
+		*end = '\0';
+	}
+	if (*challenge == '\0')
+		return 0;
+
+	gsiClassicValidate(challenge, qrec->secret_key, response);
+	buf->len = sprintf(buf->buffer, "\\validate\\%s", response);
+	if (more)
+		return 0;
+	buf->len += sprintf(buf->buffer + buf->len, "\\final\\\\queryid\\1.1");
+	return 1;
+}
+
+// One type of key of the status reply. The SDK's own (above) wrote past a
+// full buffer; this one leaves out a key that does not fit.
+static void qr_add_text_keys(qr2_t qrec, qr2_buffer_t buf, qr2_key_type keytype, int limit)
+{
+	struct qr2_keybuffer_s kb;
+	struct qr2_buffer_s value;
+	char name[128];
+	const char *k;
+	char *c;
+	int count = 1;
+	int i, n, len;
+
+	kb.numkeys = 0;
+	if (keytype != key_server)
+		count = qrec->playerteam_count_callback(keytype, qrec->udata);
+	qrec->key_list_callback(keytype, &kb, qrec->udata);
+	for (n = 0 ; n < count ; n++)
+	{
+		for (i = 0 ; i < kb.numkeys ; i++)
+		{
+			k = qr2_registered_key_list[kb.keys[i]];
+			if (k == NULL)
+				continue;
+			if (keytype == key_server)
+				_snprintf(name, sizeof(name), "%s", k);
+			else
+				_snprintf(name, sizeof(name), "%s%d", k, n);
+			name[sizeof(name) - 1] = '\0';
+
+			value.len = 0;
+			value.buffer[0] = '\0';
+			if (keytype == key_server)
+				qrec->server_key_callback(kb.keys[i], &value, qrec->udata);
+			else if (keytype == key_player)
+				qrec->player_key_callback(kb.keys[i], n, &value, qrec->udata);
+			else
+				qrec->team_key_callback(kb.keys[i], n, &value, qrec->udata);
+			for (c = value.buffer ; *c ; c++)
+				if (*c == '\\') //it separates the keys
+					*c = '/';
+
+			len = (int)(strlen(name) + strlen(value.buffer)) + 2;
+			if (buf->len + len > limit)
+				continue;
+			buf->len += sprintf(buf->buffer + buf->len, "%s\\%s\\", name, value.buffer);
+		}
+	}
+}
+
+// The answer to a text query: \validate\ for a \secure\, and the status
+// (the game's name, the port and every key) unless \secure\ was all.
+static void qr_answer_text_query(qr2_t qrec, const char *query, int len, struct sockaddr *sender)
+{
+	static const char tail[] = "final\\\\queryid\\1.1";
+	struct qr2_buffer_s buf;
+	int limit = MAX_DATA_SIZE - (int)sizeof(tail);
+
+	if (!qr_process_classic_query(qrec, &buf, query, len, (struct sockaddr_in *)sender))
+	{
+		buf.len += sprintf(buf.buffer + buf.len, "\\gamename\\%s\\hostport\\%d\\", qrec->gamename, qrec->qport);
+		qr_add_text_keys(qrec, &buf, key_server, limit);
+		qr_add_text_keys(qrec, &buf, key_player, limit);
+		qr_add_text_keys(qrec, &buf, key_team, limit);
+		buf.len += sprintf(buf.buffer + buf.len, "%s", tail);
+	}
+	sendto(qrec->hbsock, buf.buffer, buf.len, 0, sender, sizeof(struct sockaddr_in));
+}
+#endif
+
 static void qr_process_client_message(qr2_t qrec, char *buf, int len)
 {
 	unsigned char natNegBytes[NATNEG_MAGIC_LEN] = {NN_MAGIC_0,NN_MAGIC_1,NN_MAGIC_2,NN_MAGIC_3,NN_MAGIC_4,NN_MAGIC_5};
@@ -1342,6 +1486,13 @@ void qr2_parse_queryA(qr2_t qrec, char *query, int len, struct sockaddr *sender)
 		}
 		return;
 	}
+#ifdef CJACKSRC_MODERN
+	if (query[0] == '\\') // MODERN (GS-2): the classic text protocol
+	{
+		qr_answer_text_query(qrec, query, len, sender);
+		return;
+	}
+#endif
 	/*if (query[0] == '\\') //it's a QR1-style query
 	{
 		qr_process_old_query(qrec, &buf);
@@ -1592,6 +1743,19 @@ static void send_keepalive(qr2_t qrec)
 adds \statechanged\ if statechanged != 0 */
 static void send_heartbeat(qr2_t qrec, int statechanged)
 {
+#ifdef CJACKSRC_MODERN
+	// MODERN (GS-2): the classic heartbeat. The master asks for the rest
+	// (\secure\, \status\) itself.
+	char text[128];
+	int len = sprintf(text, "\\heartbeat\\%d\\gamename\\%s", qrec->qport, qrec->gamename);
+	if (statechanged == 2) //the server stops
+		len += sprintf(text + len, "\\statechanged\\2");
+	if (qrec->hbaddr.sin_addr.s_addr != 0)
+		sendto(qrec->hbsock, text, len, 0, (struct sockaddr *)&(qrec->hbaddr), sizeof(struct sockaddr_in));
+	qrec->lastka = qrec->lastheartbeat = current_time();
+	if (statechanged != 0)
+		qrec->userstatechangerequested = 0;
+#else
 	struct qr2_buffer_s buf;
 	//int ret;
 	int i;
@@ -1668,6 +1832,7 @@ static void send_heartbeat(qr2_t qrec, int statechanged)
 		"Sent heartbeat to master (size %d)\r\n", buf.len);
 	gsDebugBinary(GSIDebugCat_QR2, GSIDebugType_Network, GSIDebugLevel_RawDump,
 		buf.buffer, buf.len);
+#endif
 }
 
 #ifdef __cplusplus

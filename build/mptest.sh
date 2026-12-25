@@ -64,6 +64,16 @@ case "$TYPE" in
     de)  GT=5; CDIR=DE_Campaigns;  PFX=DE_; GTNAME=Demolition ;;
     *)   echo "mptest.sh: MPTEST_TYPE is dm, tdm, dd or de"; exit 2 ;;
 esac
+# MPTEST_INTERNET=1 (the modern build): the server is not LAN only, and
+# reports to a master server on this machine (build/gamespy.py, master.log),
+# which must list it; nothing goes to the Internet. With MPTEST_KEYS
+# (keysyms; wN waits N seconds) the client does not join by address: it starts
+# at the main menu and gets the keys (shots/ has the screen after each).
+LANONLY=TRUE
+if [ -n "${MPTEST_INTERNET:-}" ]; then
+    LANONLY=FALSE
+    export CJACKSRC_MASTERDOMAIN=127.0.0.1
+fi
 SUFFIX=""; [ "$TYPE" = dm ] || SUFFIX="-$TYPE"
 NAME="${MPTEST_NAME:-$(basename "$GAME")-mp$SUFFIX}"
 RUN="$REPO/out/play/$NAME"
@@ -77,7 +87,7 @@ for f in "$GAME"/*; do
 done
 cp "$GAME/autoexec.cfg.retail" "$RUN/autoexec.cfg"
 cp "$GAME/Default.prf.retail" "$RUN/Profiles/Default.prf"
-printf '[Multiplayer]\r\nGameType = %s\r\nPort = 27888\r\nLANOnly = TRUE\r\nDedicated = TRUE\r\nUsePassword = FALSE\r\n' "$GT" > "$RUN/Profiles/mptest.txt"
+printf '[Multiplayer]\r\nGameType = %s\r\nPort = 27888\r\nLANOnly = %s\r\nDedicated = TRUE\r\nUsePassword = FALSE\r\n' "$GT" "$LANONLY" > "$RUN/Profiles/mptest.txt"
 # The campaign: mission $MPTEST_MISSION of the missions file, or else the
 # first whose world's name has the type's prefix (once the client has
 # written the file; mkcampaign.sh runs between the two starts).
@@ -111,8 +121,13 @@ export WINEPREFIX="$RUN/wine" WINEDEBUG="${MPTEST_WINEDEBUG:--all,+seh,+msgbox}"
 # MPTEST_WINEDBG=1: a crash's minidump (winedbg, through AeDebug) goes to
 # crash.mdmp and its backtrace to crash.txt; Wine's crash debugger is off
 # otherwise (it would wait on a dialog)
+export MPTEST_KEYS="${MPTEST_KEYS:-}"
 export MPTEST_WINEDBG="${MPTEST_WINEDBG:-}"
 [ -n "$MPTEST_WINEDBG" ] && export WINEDLLOVERRIDES=""
+if [ "$LANONLY" = FALSE ]; then
+    python3 "$REPO/build/gamespy.py" master --log master.log >/dev/null 2>&1 & MASTER=$!
+    trap 'kill $MASTER 2>/dev/null' EXIT
+fi
 xvfb-run -a -s '-screen 0 640x480x24' bash -c '
     wineboot -i >/dev/null 2>&1
     K="HKLM\\Software\\Monolith Productions\\Contract Jack\\1.0"
@@ -138,7 +153,22 @@ xvfb-run -a -s '-screen 0 640x480x24' bash -c '
     wine ContractJackServer.exe -profile mptest +errorlog 1 > wine-server.log 2>&1 & S=$!
     sleep 60
     xwd -root -silent | convert xwd:- server.png 2>/dev/null
-    wine Lithtech.exe -cmdfile cjackcmds.txt > wine-client.log 2>&1 & C=$!
+    if [ -n "${MPTEST_KEYS:-}" ]; then
+        wine Lithtech.exe -cmdfile cjackcmds-menu.txt > wine-client.log 2>&1 & C=$!
+        sleep 25; mkdir -p shots; N=0
+        for k in $MPTEST_KEYS; do
+            case $k in
+                w*) sleep ${k#w} ;;
+                *)  W=$(xdotool search --onlyvisible --name "^LithTech\$" 2>/dev/null | tail -1)
+                    [ -n "$W" ] && xdotool windowfocus $W 2>/dev/null
+                    xdotool keydown $k; sleep 0.08; xdotool keyup $k; sleep 1.5 ;;
+            esac
+            N=$((N+1)); xwd -root -silent | convert xwd:- -resize 50% $(printf "shots/%02d-%s.png" $N $k) 2>/dev/null
+        done
+        montage -label "%f" shots/*.png -tile 4x -geometry +2+2 shots.png 2>/dev/null
+    else
+        wine Lithtech.exe -cmdfile cjackcmds.txt > wine-client.log 2>&1 & C=$!
+    fi
     sleep '"$SECS"'
     xwd -root -silent | convert xwd:- client.png 2>/dev/null
     for w in $(xdotool search --onlyvisible --name . 2>/dev/null); do xdotool getwindowname $w; done > windows.txt 2>&1
@@ -154,5 +184,8 @@ xvfb-run -a -s '-screen 0 640x480x24' bash -c '
     fi
     wineserver -k 2>/dev/null
 '
+if [ "$LANONLY" = FALSE ]; then
+    grep -q 'listed (' master.log && echo "MASTER LISTED the server" >> result.txt || echo "MASTER DID NOT LIST the server" >> result.txt
+fi
 cat result.txt
-grep -q "SERVER ALIVE" result.txt && grep -q "CLIENT ALIVE" result.txt
+! grep -q "DID NOT LIST" result.txt && grep -q "SERVER ALIVE" result.txt && grep -q "CLIENT ALIVE" result.txt

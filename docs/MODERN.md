@@ -32,7 +32,7 @@ reused.
 
 To bring over once the game runs (each to be checked against Contract
 J.A.C.K.'s code first): mouse look without the retail input's repeated last
-event; Internet play without the dead master servers.
+event.
 (Widescreen menus, HUD and field of view and the window modes are done:
 EN-30 to EN-34, CL-30 to CL-35, APPS-30 to APPS-32; our Bink player on
 FFmpeg is X-1; the frame limiter and the frame-rate faults are EN-40 to
@@ -82,6 +82,38 @@ controller's 31100-31114. The launcher's strings are in its own
   constructor sets its thread and browser handles before anything can
   fail (`RETAIL_BUGS.md`; src/Game/Libs/GameSpy/WinSync.h,
   GameSpyBrowser.cpp).
+* **GS-2: a public server reports to 333networks.** GameSpy's servers
+  are gone. 333networks (333networks.com) is a community master server. It
+  knows the game as `contractjack` and accepts its key, but it speaks only
+  GameSpy's first, text protocol. Thus, a public server sends
+  `\heartbeat\<port>\gamename\contractjack` to `master.333networks.com`
+  (UDP 27900) each minute, answers the `\secure\` challenge, and answers
+  `\status\` with its keys as text. The packets use the UDP socket of the
+  game, so only the game's port (27888) must be open. If the host of the
+  master server is not found, the server continues without the list; the
+  retail SDK refused to start it. `MasterDomain` sets a different domain
+  (`+MasterDomain` on the command line, `autoexec.cfg`, or the environment
+  variable `CJACKSRC_MASTERDOMAIN`): the host is `master.<domain>`; an IPv4
+  address is the host itself.
+  (src/Game/Libs/GameSpy/GameSpySDK/nonport.c, qr2/qr2.c)
+* **GS-3: the Internet server list comes from 333networks.** The browser
+  asks TCP 28900 of the same host for the list, then asks each server for
+  its keys directly, as on the LAN. The master server cannot send the rules
+  of a server or connect two players that are both behind a NAT. Thus, a
+  join goes directly to the address, and a host behind a router must
+  forward its UDP port. The browser's idle timeout does not run while the
+  list comes.
+  (GameSpySDK/serverbrowsing/sb_serverlist.c, GameSpyBrowser.cpp)
+
+  Tests: `build/gamespytest-internet.sh` publishes a server from
+  `GameSpy.dll`, and a browser must find it through a local master server
+  (`build/gamespy.py`); it also tries a master server that does not exist.
+  `MPTEST_INTERNET=1 build/mptest.sh` hosts a public game on the dedicated
+  server, which the local master server must list; with
+  `MPTEST_KEYS="Down Return w2 Down Return w8 Return w6 Return w20"` the
+  client goes through the menus, finds the server, reads its details and
+  joins it. A list request (read only) to `master.333networks.com` was accepted with the game's key. Not
+  tried: a public server on 333networks itself.
 * **GAME-1: GetCommandName.** Returns the name it finds instead of always
   its error string (`RETAIL_BUGS.md`;
   src/Game/ClientShellDLL/ProfileMgr.cpp).

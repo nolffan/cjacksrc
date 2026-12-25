@@ -221,6 +221,7 @@ has no variable.
 | `BandwidthTargetClient` | 256000 (shipped 1536000) | Your send bandwidth, in bits for each second. The connection setting of the profile writes it. |
 | `CSendRate` | 15 | Your position updates to the server, for each second. |
 | `IgnoreTaunts` | 0 | 1 does not play and does not send taunts. |
+| `MasterDomain` | `333networks.com` | **Modern:** the domain of the Internet server list; the host is `master.<domain>`. Set it in `autoexec.cfg`, or with `+MasterDomain` on the command line ([`MODERN.md`](MODERN.md), GS-2). |
 
 The player name, the player model and the host settings are in the
 profile. They are not variables.

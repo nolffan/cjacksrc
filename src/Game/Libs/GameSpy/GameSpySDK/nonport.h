@@ -82,8 +82,33 @@ typedef int               gsi_bool;
 
 #define GSI_UNUSED(x)     x
 
+#ifdef CJACKSRC_MODERN
+// MODERN (GS-2, GS-3): GameSpy's servers are gone. The default domain is
+// 333networks', whose master server (master.333networks.com) speaks
+// GameSpy's first ("classic", text) protocol and knows this game.
+// gsiGetDomainName gives the domain in use:
+// the environment variable CJACKSRC_MASTERDOMAIN, else "+MasterDomain <x>"
+// on the command line, else "MasterDomain" in autoexec.cfg, else this.
+// gsiMakeHostName makes "<service>.<domain>"; a domain that is an IPv4
+// address is the host of every service (a local or private master).
+// gsiClassicValidate is the answer to a classic master's \secure\
+// challenge (at most 64 characters are read; out needs 89 bytes).
+#ifndef GSI_DOMAIN_NAME
+	#define GSI_DOMAIN_NAME "333networks.com"
+#endif
+#ifdef __cplusplus
+extern "C" {
+#endif
+const char * gsiGetDomainName(void);
+void gsiMakeHostName(char *hostname, int len, const char *service);
+void gsiClassicValidate(const char *challenge, const char *key, char *out);
+#ifdef __cplusplus
+}
+#endif
+#else
 #ifndef GSI_DOMAIN_NAME
 	#define GSI_DOMAIN_NAME "gamespy.com"
+#endif
 #endif
 
 // ---------------------------------------------------------------------------

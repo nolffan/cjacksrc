@@ -13,6 +13,10 @@ bugs. [`docs/VARIABLES.md`](docs/VARIABLES.md) lists the console variables.
 
 Since the `nightly` release of 2026-10:
 
+- **Internet play through 333networks.** Public servers are on the server
+  list of 333networks (333networks.com), and the join screen shows that
+  list. GameSpy's servers are gone. Forward UDP port 27888 to host. (GS-2,
+  GS-3)
 - **A developer console.** The key to the left of `1`, or Shift+Esc,
   opens the engine's console over the game. Single player pauses while it
   is open. New commands `GetPos` and `SetPos`. (EN-10, CL-10)
@@ -107,6 +111,10 @@ Since the `nightly` release of 2026-10:
 
 ### Multiplayer
 
+- **Internet play through 333networks.** Public servers are on the server
+  list of 333networks (333networks.com), and the join screen shows that
+  list. GameSpy's servers are gone. Forward UDP port 27888 to host. (GS-2,
+  GS-3)
 - **No CD key.** The server no longer asks clients for a key that
   GameSpy's dead servers cannot check. (APPS-6)
 

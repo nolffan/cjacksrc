@@ -29,6 +29,12 @@ typedef enum {sl_lanbrowse, sl_disconnected, sl_connected, sl_mainlist} SBServer
 
 //master server query port
 #define MSPORT2 28910
+#ifdef CJACKSRC_MODERN
+// MODERN (GS-3): the list port of the classic protocol, and how long to wait
+// for the list
+#define CLASSIC_LIST_PORT 28900
+#define CLASSIC_LIST_TIME 15000
+#endif
 
 //number of master servers
 #define NUM_MASTER_SERVERS 20

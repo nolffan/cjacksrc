@@ -71,6 +71,9 @@ bool CGameSpyBrowser::RequestServerList( bool bInternet, unsigned short nPort, c
 	m_eRequestType = eRequestType_ServerList;
 	m_dwRequestTime = GetTickCount( );
 	m_eBrowserStatus = eBrowserStatus_Error;
+#ifdef CJACKSRC_MODERN
+	m_bInternetList = bInternet;
+#endif
 
 	if( bInternet )
 	{
@@ -578,6 +581,13 @@ DWORD CGameSpyBrowser::ThreadMain( )
 							m_eBrowserStatus = eBrowserStatus_Complete;
 					}
 
+#ifdef CJACKSRC_MODERN
+					// MODERN (GS-3): not while the master still sends the
+					// list, which has a limit of its own (CLASSIC_LIST_TIME).
+					if( m_bInternetList && ServerBrowserState( m_hServerBrowser ) == sb_listxfer )
+						m_dwRequestTime = GetTickCount( );
+#endif
+
 					// ...or the list has been quiet for a while.
 					if( GetTickCount( ) - m_dwRequestTime > LIST_IDLE_TIMEOUT )
 						m_eBrowserStatus = eBrowserStatus_Complete;
@@ -643,6 +653,7 @@ CGameSpyBrowser::CGameSpyBrowser( StartupInfo const& startupInfo )
 	// Set before anything can fail, for the destructor (RETAIL_BUGS.md).
 	m_hThread = NULL;
 	m_hServerBrowser = NULL;
+	m_bInternetList = false;
 #endif
 	m_StartupInfo = startupInfo;
 	m_eBrowserStatus = eBrowserStatus_Idle;

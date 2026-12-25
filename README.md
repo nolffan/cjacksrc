@@ -137,6 +137,8 @@ This project uses the work of others:
   ([`docs/LICENSE_NOTES.md`](docs/LICENSE_NOTES.md)).
 - **GameSpy Industries / IGN Entertainment**, for the GameSpy SDK, which
   IGN released in 2011 under a BSD licence. `GameSpy.dll` is built on it.
+- **333networks** (<https://333networks.com>), whose public master server
+  replaces GameSpy's for the Internet server list.
 - **FFmpeg** (<https://ffmpeg.org>), on which the modern build's Bink
   player is built.
 - **Wine**, which runs the game on Linux.

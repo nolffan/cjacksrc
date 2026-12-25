@@ -136,6 +136,12 @@ Wine prefix. The modern build needs no codec and no winetricks step: it
 decodes the speech of the characters (MP3) itself, and it plays the intro
 movies with its own Bink player.
 
+In the modern build, the Internet server list uses 333networks
+(333networks.com), a community master server. To let other players join
+your public server, open its UDP port (27888) in the firewall and forward
+it in the router. A server that is "LAN only" is not on the list. The
+modern build does not find Internet games of the legacy build.
+
 The legacy build has the retail launcher. It reads the registry values
 that the retail installer wrote. `linux-run.sh` writes these values into
 its Wine prefix. The legacy build

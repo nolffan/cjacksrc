@@ -320,3 +320,189 @@ const char * GOAGetUniqueID(void)
 
 	return keyval;
 }
+
+#ifdef CJACKSRC_MODERN
+// MODERN (GS-2, GS-3): the domain of the master server and the server
+// list (nonport.h).
+
+static char s_szDomainName[128];
+
+// The value after "+MasterDomain" (or "-MasterDomain") in the command line.
+static int gsiDomainFromCommandLine(char *out, int len)
+{
+	const char *p = GetCommandLineA();
+	char token[128];
+	int bNext = 0;
+
+	while (p && *p)
+	{
+		int n = 0;
+		while (*p == ' ' || *p == '\t')
+			p++;
+		if (!*p)
+			break;
+		if (*p == '"')
+		{
+			p++;
+			while (*p && *p != '"')
+			{
+				if (n < (int)sizeof(token) - 1)
+					token[n++] = *p;
+				p++;
+			}
+			if (*p == '"')
+				p++;
+		}
+		else
+		{
+			while (*p && *p != ' ' && *p != '\t')
+			{
+				if (n < (int)sizeof(token) - 1)
+					token[n++] = *p;
+				p++;
+			}
+		}
+		token[n] = '\0';
+		if (bNext)
+		{
+			strncpy(out, token, (size_t)len - 1);
+			out[len - 1] = '\0';
+			return 1;
+		}
+		if ((token[0] == '+' || token[0] == '-') && _stricmp(token + 1, "MasterDomain") == 0)
+			bNext = 1;
+	}
+	return 0;
+}
+
+// One word of a line of autoexec.cfg: quoted or not.
+static const char * gsiConfigWord(const char *p, char *out, int len)
+{
+	int n = 0;
+	while (*p == ' ' || *p == '\t')
+		p++;
+	if (*p == '"')
+	{
+		p++;
+		while (*p && *p != '"' && *p != '\r' && *p != '\n')
+		{
+			if (n < len - 1)
+				out[n++] = *p;
+			p++;
+		}
+		if (*p == '"')
+			p++;
+	}
+	else
+	{
+		while (*p && *p != ' ' && *p != '\t' && *p != '\r' && *p != '\n')
+		{
+			if (n < len - 1)
+				out[n++] = *p;
+			p++;
+		}
+	}
+	out[n] = '\0';
+	return p;
+}
+
+// The engine keeps the console variables in autoexec.cfg, in the current
+// directory (the game directory), one a line: "MasterDomain" "<value>".
+static int gsiDomainFromConfig(char *out, int len)
+{
+	char line[512];
+	char name[64];
+	int bFound = 0;
+	FILE *fp = fopen("autoexec.cfg", "r");
+	if (!fp)
+		return 0;
+	while (fgets(line, sizeof(line), fp))
+	{
+		const char *p = gsiConfigWord(line, name, sizeof(name));
+		if (_stricmp(name, "MasterDomain") != 0)
+			continue;
+		gsiConfigWord(p, out, len);
+		bFound = 1;
+	}
+	fclose(fp);
+	return bFound;
+}
+
+const char * gsiGetDomainName(void)
+{
+	char szValue[128];
+	DWORD nLen;
+
+	szValue[0] = '\0';
+	nLen = GetEnvironmentVariableA("CJACKSRC_MASTERDOMAIN", szValue, sizeof(szValue));
+	if (nLen == 0 || nLen >= sizeof(szValue))
+	{
+		szValue[0] = '\0';
+		if (!gsiDomainFromCommandLine(szValue, sizeof(szValue)))
+			gsiDomainFromConfig(szValue, sizeof(szValue));
+	}
+
+	// A host name has no spaces and no slashes; anything else is the default.
+	if (!szValue[0] || strpbrk(szValue, " \t/\\:"))
+		strcpy(szValue, GSI_DOMAIN_NAME);
+
+	strcpy(s_szDomainName, szValue);
+	return s_szDomainName;
+}
+
+void gsiMakeHostName(char *hostname, int len, const char *service)
+{
+	const char *pszDomain = gsiGetDomainName();
+	if (inet_addr(pszDomain) != INADDR_NONE)
+		_snprintf(hostname, (size_t)len, "%s", pszDomain);
+	else
+		_snprintf(hostname, (size_t)len, "%s.%s", service, pszDomain);
+	hostname[len - 1] = '\0';
+}
+
+// The challenge response of every GameSpy protocol: a keystream from the
+// game's secret key, moved on by each challenge character, XORed into the
+// challenge; then base64 without padding (qr2.c gs_encrypt, gs_encode).
+void gsiClassicValidate(const char *challenge, const char *key, char *out)
+{
+	static const char digits[] =
+		"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+	unsigned char state[256];
+	unsigned char mixed[66];
+	unsigned char a = 0, b = 0, t;
+	int keylen = (int)strlen(key);
+	int i, n;
+
+	for (i = 0; i < 256; i++)
+		state[i] = (unsigned char)i;
+	for (i = 0; keylen > 0 && i < 256; i++)
+	{
+		b = (unsigned char)(b + state[i] + (unsigned char)key[i % keylen]);
+		t = state[i];
+		state[i] = state[b];
+		state[b] = t;
+	}
+
+	b = 0;
+	for (n = 0; challenge[n] && n < 64; n++)
+	{
+		a = (unsigned char)(a + (unsigned char)challenge[n] + 1);
+		b = (unsigned char)(b + state[a]);
+		t = state[a];
+		state[a] = state[b];
+		state[b] = t;
+		mixed[n] = (unsigned char)((unsigned char)challenge[n] ^ state[(unsigned char)(state[a] + state[b])]);
+	}
+	while (n % 3)
+		mixed[n++] = 0;
+
+	for (i = 0; i < n; i += 3)
+	{
+		*out++ = digits[mixed[i] >> 2];
+		*out++ = digits[((mixed[i] & 3) << 4) | (mixed[i + 1] >> 4)];
+		*out++ = digits[((mixed[i + 1] & 15) << 2) | (mixed[i + 2] >> 6)];
+		*out++ = digits[mixed[i + 2] & 63];
+	}
+	*out = '\0';
+}
+#endif
